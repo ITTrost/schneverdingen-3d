@@ -130,6 +130,11 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     // eingebaute Fenster, Türen, Läden dieses Gebäudes einsammeln
     const mein = {}, suche = e.neubau || e.weg ? F.filter((f) => f.steil).map((f) => ({ ...f, wand: true })) : waende;
     for (const [n, t] of Object.entries(o.teile)) if (n !== 'markise') { mein[n] = []; for (let i = 0; i < t.P.length / 4; i++) { const f = gehoert(suche, t.P[i * 4] * M, t.P[i * 4 + 2] * M); if (f && t.P[i * 4 + 1] * M > f.grund - 1 && t.P[i * 4 + 1] * M < f.grund + f.oben) mein[n].push(i); } }
+    // Fenster knapp neben der alten Wand oder an zusammengefassten Wandstücken: über die echten Dreiecke zuordnen, Blickrichtung muss passen
+    if (e.neubau || e.weg) {
+      const D3 = suche.flatMap((f) => f.dreiecke.map((d) => { const q = d.map((v) => [P[v * 4] * M, P[v * 4 + 2] * M]), l = q.map(([x, z]) => x * f.dx + z * f.dz); return { nx: f.nx, nz: f.nz, dx: f.dx, dz: f.dz, c: q[0][0] * f.nx + q[0][1] * f.nz, a: Math.min(...l) - 0.2, b: Math.max(...l) + 0.2 }; }));
+      for (const [n, L] of Object.entries(mein)) { const A = o.teile[n].P, da = new Set(L); for (let i = 0; i < A.length / 4; i++) if (!da.has(i)) { const x = A[i * 4] * M, z = A[i * 4 + 2] * M, w = A[i * 4 + 3] / 32767 * Math.PI, wx = Math.sin(w), wz = Math.cos(w); if (D3.some((t) => { const u = x * t.dx + z * t.dz; return u > t.a && u < t.b && Math.abs(x * t.nx + z * t.nz - t.c) < 0.6 && wx * t.nx + wz * t.nz > 0.95; })) L.push(i); } }
+    }
     if (e.neubau) for (const V of grundrisse(e.neubau)) for (const [n, t] of Object.entries(o.teile)) if (n !== 'markise') for (let i = 0; i < t.P.length / 4; i++) if (!mein[n].includes(i) && imVieleck(V, t.P[i * 4] * M + o.t.x, t.P[i * 4 + 2] * M + o.t.z, 0.6)) mein[n].push(i);
     const weg = (n, i) => { const t = o.teile[n]; merke(t.D, i * 4, i * 4 + 4); t.D[i * 4] = t.D[i * 4 + 1] = 0; };
     const markiseWeg = () => { const t = o.teile.markise; t?.index.forEach((q, j) => { if (mein.laden?.includes(q)) { merke(t.D, j * 4, j * 4 + 4); t.D[j * 4] = t.D[j * 4 + 1] = 0; } }); };
