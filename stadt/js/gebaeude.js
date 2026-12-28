@@ -84,8 +84,13 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     const a = o.haus.geometry.attributes, P = a.position.array, N = a.normal.array, U = a.uv0.array, C = a.color.array, I = o.haus.geometry.index.array, L = [];
     for (let v = b.v0; v < b.v1; v++) {
       const l = L[L.length - 1], n = [N[v * 4], N[v * 4 + 1], N[v * 4 + 2]], m = C[v * 4 + 3];
-      if (l && l.m === m && n.every((q, i) => q === l.n[i])) l.v1 = v + 1; else L.push({ v0: v, v1: v + 1, n, m, dreiecke: [] });
+      // Fußpunkt der Wand (u = 0): gleiche Richtung, aber versetzte Ebene ist eine andere Wand
+      const s = Math.hypot(n[0], n[2]) || 1, u = U[v * 2] / 100, bx = P[v * 4] * M - n[2] / s * u, bz = P[v * 4 + 2] * M + n[0] / s * u;
+      const versetzt = l && m !== 2 && m !== 3 && Math.abs(n[1]) < 38 && Math.hypot(bx - l.bx, bz - l.bz) > 0.4 + 0.012 * Math.abs(u - l.bu);
+      if (l && l.m === m && !versetzt && n.every((q, i) => q === l.n[i])) l.v1 = v + 1; else L.push({ v0: v, v1: v + 1, n, m, bx, bz, bu: u, dreiecke: [] });
     }
+    // Kein Dreieck darf über zwei Flächen reichen
+    for (let i = b.i0; i < b.i1; i += 3) { const t0 = Math.min(I[i], I[i + 1], I[i + 2]), t1 = Math.max(I[i], I[i + 1], I[i + 2]), k = L.findIndex((l) => t0 < l.v1); while (k >= 0 && t1 >= L[k].v1 && k < L.length - 1) { L[k].v1 = L[k + 1].v1; L.splice(k + 1, 1); } }
     for (let i = b.i0, k = 0; i < b.i1; i += 3) { while (k < L.length - 1 && I[i] >= L[k].v1) k++; while (k && I[i] < L[k].v0) k--; L[k].dreiecke.push([I[i], I[i + 1], I[i + 2]]); }
     for (const f of L) {
       const s = Math.hypot(f.n[0], f.n[2]) || 1; f.nx = f.n[0] / s; f.nz = f.n[2] / s; f.steil = Math.abs(f.n[1]) < 38; f.dx = f.nz; f.dz = -f.nx;
@@ -241,8 +246,10 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
       viereck([[p[0], y - 0.36, p[1]], [q[0], y - 0.36, q[1]], b, a], [[0, 0], [l, 0], [l, 0.3], [0, 0.3]], ft);
     });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv0', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); g.computeVertexNormals();
-    // Normalen nach außen drehen, egal wie herum die Hülle läuft
-    const N = g.attributes.normal; for (let i = 0; i < N.count; i++) { const x = P[i * 3] - c[0], z = P[i * 3 + 2] - c[1], s = N.getX(i) * x + N.getZ(i) * z; if (N.getY(i) < -0.05 || (Math.abs(N.getY(i)) <= 0.05 && s < 0)) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); }
+    // Vierecke nach außen drehen, egal wie herum die Hülle läuft (Eckenfolge und Normale müssen zusammenpassen, sonst bleibt die Fläche schwarz)
+    const N = g.attributes.normal, J = g.index.array;
+    for (let k = 0; k < J.length; k += 6) { const i = J[k], x = P[i * 3] - c[0], z = P[i * 3 + 2] - c[1], ny = N.getY(i); if (ny < -0.05 || (Math.abs(ny) <= 0.05 && N.getX(i) * x + N.getZ(i) * z < 0)) { for (let t = k; t < k + 6; t += 3) [J[t], J[t + 1]] = [J[t + 1], J[t]]; } }
+    g.computeVertexNormals();
     return g;
   }
   let streifen = null;
