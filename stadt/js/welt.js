@@ -1,6 +1,7 @@
 // Lädt die 1-km-Kacheln rund um den Blickpunkt und baut daraus Gelände, Häuser, Wege und Bäume.
 import * as THREE from 'three';
 import { baumFormen, kaesten } from './stoffe.js';
+import { Heide } from './heide.js';
 
 const M = 0.02;                                    // gespeicherte Einheit: 2 cm
 const F = 0.07, F2 = 0.035;
@@ -40,6 +41,7 @@ export class Welt {
     this.lichtkreis = k;
     this.sicht = { haus: true, baum: true };
     this.beiKachel = null;
+    this.heide = new Heide(this, stoffe); stoffe.u.krautWeit.value = stufe.kraut; stoffe.u.fernAb.value = stufe.baumfern;
   }
 
   async start() {
@@ -53,7 +55,7 @@ export class Welt {
     const [bx0, by0, bx1, by1] = idx.bounds;
     this.grenzen = { x0: bx0 - ox, x1: bx1 - ox, z0: oy - by1, z1: oy - by0 };
     // Ferne: ein Netz mit dem Übersichtsbild; geladene Kacheln werden darin ausgeblendet
-    bild.colorSpace = THREE.SRGBColorSpace; bild.anisotropy = 8;
+    bild.colorSpace = THREE.SRGBColorSpace; bild.anisotropy = 8; this.stoffe.u.fernbild.value = bild;
     this.maskeDaten = new Uint8Array(26 * 26);
     this.maske = new THREE.DataTexture(this.maskeDaten, 26, 26, THREE.RedFormat); this.maske.flipY = false; this.maske.unpackAlignment = 1;
     this.maske.needsUpdate = true;
@@ -91,6 +93,7 @@ export class Welt {
     for (const t of soll) { if (this.laden >= 4) break; this.lade(t); }
     for (const [k, o] of this.kacheln) if (o.gruppe && o.t.d > s.reichweite + 700) this.entlade(k);
     for (const o of this.kacheln.values()) if (o.gruppe) this.detail(o, p);
+    this.heide.aktualisiere(p);
   }
 
   async lade(t) {
@@ -187,6 +190,7 @@ export class Welt {
         o.zellen.push({ m: new THREE.Vector3(mx, my, mz), sph: new THREE.Sphere(new THREE.Vector3(mx, my + 10, mz), 200), teile: l.filter((q) => q.length).map((q) => ({ nadel: q === l[1], P: wahl(q, BP), D: wahl(q, BD), C: wahl(q, BC), n: q.length })), stufe: -1, g: null });
       }
     }
+    o.heide = A('heide'); this.heide.kachel(o);
     this.scene.add(G);
     this.beiKachel?.(o);
     this.maskiere(t, 255);
@@ -219,7 +223,7 @@ export class Welt {
         const dazu = (form, von, bis, m, tiefe) => { if (bis <= von) return; const x = o.instanzen(form, q.P, q.D, q.C, m, { wirft: n < 2, von, bis, sph: z.sph }); if (tiefe) x.customDepthMaterial = tiefe; x.userData.noAO = true; z.g.add(x); };
         if (n === 0) { if (q.nadel) dazu(this.formen.nadel, 0, q.n, st.laub, st.laubTiefe); else { const k = q.n >> 1; dazu(this.formen.laub[0], 0, k, st.laub, st.laubTiefe); dazu(this.formen.laub[1], k, q.n, st.laub, st.laubTiefe); } }
         else if (n === 1) dazu(this.formen.mittel[+q.nadel], 0, q.n, st.kugel[0], st.kugelTiefe);
-        else dazu(this.formen.fern[+q.nadel], 0, Math.ceil(q.n / 2.6), st.kugel[1], null);
+        else dazu(this.formen.fern[+q.nadel], 0, Math.ceil(q.n / s.duenn), st.kugel[1], null);
       }
       o.gruppe.add(z.g);
     }

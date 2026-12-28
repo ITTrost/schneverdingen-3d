@@ -27,6 +27,8 @@ Unter `…/stadt/` entsteht die Nachfolgerin der Karte: eine eigenständige 3D-S
 | `stadt/js/stoffe.js` | Materialien und Formen: Klinker, Dach, Wege, Fenster, Bäume |
 | `stadt/js/himmel.js` | Himmel, Sonne, Schatten (Testadresse: `?zeit=21`) |
 | `stadt/js/gebaeude.js` | Gebäude anklicken und einzeln gestalten nach `data/landmarks.json` |
+| `stadt/js/wahrzeichen.js` | Bauteile für bekannte Gebäude: Kirchturm, Spitzbogenfenster, Tore, Giebelpferde |
+| `stadt/js/heide.js` | Heidebüsche rund um die Kamera, Heidschnucken |
 | `stadt/js/namen.js`, `ebenen.js`, `info.js`, `geo.js` | Beschriftung, Kartenebenen, Info-Feld, Koordinaten |
 | `js/search.js`, `tour.js`, `editor.js`, `config.js`, `sun.js` | gemeinsam mit der bisherigen Karte genutzt |
 | `data/stadt/` | Kacheln aus `tools/stadt_daten.py`, Namen, Linien und Flächen aus `tools/stadt_karte.py`; Rohdaten lädt `tools/stadt_laden.py` |

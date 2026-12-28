@@ -1,6 +1,7 @@
 // Materialien: Hauswände und Dächer, Boden, Wege, Fenster, Bäume.
 // Die Kacheldaten sind ganzzahlig gepackt; die Shader rechnen sie in Meter um.
 import * as THREE from 'three';
+import { buschBild } from './heide.js';
 
 let saat = 7;
 const zufall = () => (saat = (saat * 16807) % 2147483647) / 2147483647;
@@ -34,14 +35,26 @@ const BILDER = [
   (g, n, h) => { // Holzschalung
     for (let x = 0; x < 8; x++) { const v = h ? 220 : 185 + zufall() * 60; g.fillStyle = grau(v); g.fillRect(x * n / 8, 0, n / 8, n); g.fillStyle = grau(h ? 40 : 90); g.fillRect(x * n / 8, 0, 5, n); for (let i = 0; i < 12; i++) { g.fillStyle = `rgba(0,0,0,${zufall() * 0.12})`; g.fillRect(x * n / 8 + zufall() * 58, 0, 2, n); } }
   },
-  (g, n, h) => { // Feldstein
-    g.fillStyle = h ? grau(40) : '#b9b2a6'; g.fillRect(0, 0, n, n);
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) { const v = h ? 200 + zufall() * 50 : 150 + zufall() * 105; g.fillStyle = grau(v); const w = n / 6, H = n / 8, X = x * w + (y % 2) * w / 2; for (const o of [0, -n]) { g.beginPath(); g.ellipse(X + w / 2 + o, y * H + H / 2, w * (0.4 + zufall() * 0.07), H * (0.38 + zufall() * 0.08), zufall() * 0.4 - 0.2, 0, 6.3); g.fill(); } }
+  (g, n, h) => { // Feldstein: unregelmäßige Findlinge in hellem Mörtel
+    const K = [], d = g.createImageData(n, n), ton = [[1, .97, .93], [.93, .86, .8], [.86, .9, .95], [1, .93, .8], [.78, .77, .78]];
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) K.push([(x + .5 + (y % 2) * .5 + (zufall() - .5) * .62) / 6, (y + .5 + (zufall() - .5) * .62) / 8, 130 + zufall() * 95, ton[Math.floor(zufall() * 5)]]);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      let a = 9, b = 9, k = K[0];
+      for (const q of K) { let u = Math.abs(x / n - q[0]) % 1, v = Math.abs(y / n - q[1]) % 1; u = Math.min(u, 1 - u); v = Math.min(v, 1 - v) * 1.15; const e = u * u + v * v; if (e < a) { b = a; a = e; k = q; } else if (e < b) b = e; }
+      const r = Math.sqrt(b) - Math.sqrt(a), t = Math.min(1, Math.max(0, (r - .012) / .03)), z = zufall() * 16 - 8;
+      const c = h ? [1, 1, 1].map(() => 40 + 200 * Math.min(1, r / .07)) : k[3].map((w) => 188 * (1 - t) + (k[2] * w + z) * t);
+      d.data.set([...c, 255], (y * n + x) * 4);
+    }
+    g.putImageData(d, 0, 0);
   },
   (g, n, h) => { // Fachwerk mit Klinkergefachen, Kachel 3 m
     BILDER[0](g, n, h); const s = n / 2;
     g.drawImage(g.canvas, 0, 0, n, n, 0, 0, s, s); g.drawImage(g.canvas, 0, 0, s, s, s, 0, s, s); g.drawImage(g.canvas, 0, 0, n, s, 0, s, n, s);
     g.fillStyle = h ? grau(255) : '#4a3a30'; for (const p of [0, 0.5]) { g.fillRect(p * n, 0, 34, n); g.fillRect(0, p * n, n, 34); }
+  },
+  (g, n, h) => { // Reet, Kachel 2 m
+    g.fillStyle = grau(h ? 120 : 200); g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = grau((h ? 60 : 150) + zufall() * (h ? 190 : 100)); const x = zufall() * n, y = zufall() * n, l = 14 + zufall() * 40; g.fillRect(x, y, 2, l); g.fillRect(x, y - n, 2, l); }
   },
 ];
 
@@ -81,7 +94,7 @@ function ersetze(src, paare) {
 
 export function stoffe(renderer) {
   const leer = new THREE.DataTexture(new Uint8Array(4), 1, 1); leer.needsUpdate = true;
-  const u = { nacht: { value: 0 }, maske: { value: leer }, flaechen: { value: new THREE.Vector3() }, linien: { value: 0 }, stoff: { value: stoffTextur(Math.min(8, renderer.capabilities.getMaxAnisotropy())) } };
+  const u = { nacht: { value: 0 }, maske: { value: leer }, flaechen: { value: new THREE.Vector3() }, linien: { value: 0 }, krautWeit: { value: 90 }, fernbild: { value: leer }, fernAb: { value: 3000 }, stoff: { value: stoffTextur(Math.min(8, renderer.capabilities.getMaxAnisotropy())) } };
 
   // Ebenen „Heide“, „Wald“, „Moor“ färben Boden, Wege und Bäume; Ausdehnung wie das Übersichtsbild
   const EBENEN = `uniform sampler2D ebMaske;uniform vec3 flaechen;
@@ -100,26 +113,27 @@ export function stoffe(renderer) {
     s.fragmentShader = ersetze(s.fragmentShader, [
       ['#include <common>', `#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray stoff;varying vec2 vM;flat varying int vMat;float hoeh;${RELIEF}`],
       ['#include <color_fragment>', `
-        float mass=vMat==0?1.:vMat==1?.7:vMat==2?.42:vMat==3?.5:vMat==4?1.:vMat==5?.5:.33;
-        vec4 tx=texture(stoff,vec3(vM*mass,float(vMat)));hoeh=tx.a;
+        float mass=vMat==0?1.:vMat==1?.7:vMat==2?.42:vMat==3?.5:vMat==4||vMat==8?1.:vMat==5||vMat==7?.5:.33;
+        vec4 tx=texture(stoff,vec3(vM*mass,float(vMat==8?4:vMat)));hoeh=tx.a;
         vec3 c=pow(vColor.rgb,vec3(2.2))*pow(tx.rgb,vec3(2.2));
-        if(vMat!=2&&vMat!=3){c*=mix(.8,1.,smoothstep(0.,2.,vM.y));c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,vMat==0||vMat==6?.64:.85)*1.12;if(vM.y<.42)c=mix(c,vec3(.13,.12,.11),.75);}
+        if(vMat!=2&&vMat!=3&&vMat<7){c*=mix(.8,1.,smoothstep(0.,2.,vM.y));c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,vMat==0||vMat==6?.64:.85)*1.12;if(vM.y<.42)c=mix(c,vec3(.13,.12,.11),.75);}
         diffuseColor=vec4(c,1.);`],
-      ['#include <normal_fragment_maps>', 'normal=relief(-vViewPosition,normal,hoeh*(vMat==2?.045:vMat==1||vMat==3?.0:.014));'],
+      ['#include <normal_fragment_maps>', 'normal=relief(-vViewPosition,normal,hoeh*(vMat==2?.045:vMat==7?.03:vMat==1||vMat==3?.0:.014));'],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor=vMat==2?.76:.92;'],
     ]);
   };
 
   // --- Boden (Luftbild mit feiner Körnung)
   const bodenShader = (maske) => (s) => {
-    if (maske) s.uniforms.maske = maske;
+    if (maske) s.uniforms.maske = maske; else { s.uniforms.fernbild = u.fernbild; s.uniforms.fernAb = u.fernAb; }
     mitEbenen(s);
     s.vertexShader = ersetze(s.vertexShader, [['#include <common>', '#include <common>\nvarying vec3 vW;'], ['#include <fog_vertex>', '#include <fog_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;']]);
     s.fragmentShader = ersetze(s.fragmentShader, [
-      ['#include <common>', `#include <common>\nvarying vec3 vW;${maske ? 'uniform sampler2D maske;' : ''}uniform float linien;${EBENEN}${RAUSCH}`],
+      ['#include <common>', `#include <common>\nvarying vec3 vW;${maske ? 'uniform sampler2D maske;' : 'uniform sampler2D fernbild;uniform float fernAb;'}uniform float linien;${EBENEN}${RAUSCH}`],
       ['#include <map_fragment>', `#include <map_fragment>
         ${maske ? 'if(texture2D(maske,vMapUv).r>.5)discard;' : ''}
         float dn=length(vViewPosition);
+        ${maske ? '' : '// Wo keine Bäume mehr gezeichnet werden, zeigt der Boden wieder die Kronen aus dem Luftbild\n        diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(fernbild,vec2((vW.x+13700.)/26000.,(12000.-vW.z)/26000.)).rgb,smoothstep(fernAb*.62,fernAb*1.02,dn));'}
         diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,1.12);
         if(dn<260.){float g=rs(vW.xz*5.)*.5+rs(vW.xz*21.)*.5;float gr=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*14.,0.,1.);
           diffuseColor.rgb*=1.+(g-.5)*(.3+.55*gr)*(1.-smoothstep(60.,260.,dn));}
@@ -158,7 +172,7 @@ export function stoffe(renderer) {
   };
 
   // --- Bauteile je Fenster, Tür, Laden: Lage (xyz, Drehung) und Maß stecken in den Instanzdaten
-  const instanz = (m, { glas = false, baum = 0, tiefe = false } = {}) => {
+  const instanz = (m, { glas = false, baum = 0, tiefe = false, kraut = false } = {}) => {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { nacht: u.nacht }); mitEbenen(s);
       const kopf = baum
@@ -167,13 +181,15 @@ export function stoffe(renderer) {
       const lage = baum ? `
         float hh=iD.x/8.,rr=iD.y/30.,sd=iP.w,kf=step(.5,iD.z)*step(9.,hh)*step(mod(sd,10.),5.5);
         float tr=iD.z>.5?mix(.08,.45,kf):min(.28,1.9/hh);vec3 q=position;q.xz=dr(sd)*q.xz;
-        ${baum === 3 ? 'rr*=1.55;' : ''}
+        ${baum === 3 ? 'rr=min(rr*1.55,hh*.5);' : ''}
         if(art.a<.5)q*=vec3(.021*hh,.62*hh,.021*hh);else{q.xz*=rr*(1.+.12*sin(sd*3.));q.y=hh*(tr+(1.-tr)*.5)+q.y*hh*(1.-tr)*.5;}
         vec3 transformed=q+iP.xyz*.02;vL=uv;vS=art.a;vO=position;
         vF=pow(iC.rgb,vec3(2.2));vB=(modelMatrix*vec4(iP.xyz*.02,1.)).xz;` : `
         float an=iP.w/32767.*PI;vec3 q=position*vec3(iD.x/40.,iD.y/40.,1.);q.xz=dr(-an)*q.xz;vec3 transformed=q+iP.xyz*.02;
-        vI=vec4(iC.rgb,fract(iP.x*.0137+iP.y*.031+iP.z*.0071));vG=position.xy;`;
-      s.vertexShader = ersetze(s.vertexShader, [['#include <common>', '#include <common>\n' + kopf], ['#include <begin_vertex>', lage]]);
+        vI=vec4(iC.rgb,fract(iP.x*.0137+iP.y*.031+iP.z*.0071));vG=position.xy;
+        ${kraut ? 'float kd=distance((modelMatrix*vec4(iP.xyz*.02,1.)).xyz,cameraPosition);transformed=iP.xyz*.02+q*(1.-smoothstep(krautWeit*.55,krautWeit,kd));' : ''}`;
+      if (kraut) { s.uniforms.krautWeit = u.krautWeit; }
+      s.vertexShader = ersetze(s.vertexShader, [['#include <common>', '#include <common>\n' + (kraut ? 'uniform float krautWeit;' : '') + kopf], ['#include <begin_vertex>', lage]]);
       if (!tiefe) {
         s.vertexShader = ersetze(s.vertexShader, [['#include <beginnormal_vertex>', baum
           ? 'vec3 objectNormal=normal;objectNormal.xz=dr(iP.w)*objectNormal.xz;'
@@ -202,14 +218,17 @@ export function stoffe(renderer) {
           ['#include <common>', '#include <common>\nvarying vec4 vI;varying vec2 vG;uniform float nacht;'],
           ['#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=pow(vI.rgb,vec3(2.2));'],
         ]);
+        if (kraut) s.fragmentShader = ersetze(s.fragmentShader, [['#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')]]);
       }
     };
-    m.customProgramCacheKey = () => `inst${+glas}${baum}${+tiefe}${m.type}`;
+    m.customProgramCacheKey = () => `inst${+glas}${baum}${+tiefe}${+kraut}${m.type}`;
     return m;
   };
   const rahmen = instanz(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }));
   const glas = instanz(new THREE.MeshStandardMaterial({ color: 0x2a3640, roughness: 0.06, metalness: 0.55, envMapIntensity: 1.5 }), { glas: true });
   const stein = instanz(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+
+  const kraut = instanz(new THREE.MeshStandardMaterial({ map: buschBild(), alphaTest: 0.35, vertexColors: true, roughness: 1, side: THREE.DoubleSide }), { kraut: true });
 
   const bauTiefe = instanz(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), { tiefe: true });
 
@@ -236,7 +255,7 @@ export function stoffe(renderer) {
   // Normalen für die Umgebungsverdeckung
   const nBasis = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
   nBasis.blending = THREE.NoBlending;
-  return { u, kopf, kreis, schilder, nachtLicht, bauTiefe, haus, boden, ferne, weg, rahmen, glas, stein, laub, laubTiefe, kugel, kugelTiefe, nBasis };
+  return { u, kopf, kreis, schilder, nachtLicht, bauTiefe, kraut, haus, boden, ferne, weg, rahmen, glas, stein, laub, laubTiefe, kugel, kugelTiefe, nBasis };
 }
 
 // ------------------------------------------------------------------ Grundformen

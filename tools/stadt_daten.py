@@ -248,6 +248,29 @@ def kachel(job):
         raise RuntimeError(f'Kachel {k}: {type(e).__name__} {e}') from e
 
 
+def heidefarbe(a, rng, m, ox=0, oy=0):
+    """Heidefläche einfärben: Blüte, dunkles altes Kraut, strohiges Gras auf hellen Stellen. m = Bildpunkte je Meter,
+    ox/oy = Lage der linken oberen Ecke im Gesamtgebiet (großflächige Flecken laufen so über Kachelgrenzen weiter)."""
+    l = cv2.GaussianBlur(a.mean(2).astype(np.float32), (0, 0), max(.6, .5 * m))[..., None]
+    h, w = a.shape[:2]
+
+    def r(s):                                                # weiches Rauschen mit Korngröße s in Metern
+        k = max(1, int(s * m / 2))
+        n = cv2.GaussianBlur(rng.standard_normal((h // k + 8, w // k + 8)).astype(np.float32), (0, 0), 1.4)
+        return cv2.resize(n / n.std(), (w, h), interpolation=cv2.INTER_CUBIC)[..., None]
+    if 'fleck' not in G:
+        n = cv2.GaussianBlur(np.random.default_rng(5).standard_normal((1320, 1320)).astype(np.float32), (0, 0), 1.6)
+        G['fleck'] = n / n.std()
+    u, v = np.meshgrid((np.arange(w, dtype=np.float32) + .5) / m, (np.arange(h, dtype=np.float32) + .5) / m)
+    g, f = cv2.remap(G['fleck'], (u + ox) / 20 + 4, (v + oy) / 20 + 4, cv2.INTER_CUBIC)[..., None], r(5)
+    hell = np.clip((l - .40) / .22 + .10 * f, 0, 1)
+    c = np.array([.475, .335, .415], np.float32) * (.62 + .95 * np.minimum(l, .45)) * (1 + .07 * f)
+    alt = np.clip(.18 + .20 * g + .16 * f, 0, .75)
+    c = c * (1 - alt) + np.array([.33, .29, .21], np.float32) * (.6 + 1. * np.minimum(l, .45)) * alt
+    c = c * (1 - .72 * hell) + np.array([.62, .555, .43], np.float32) * (.72 + .4 * l) * .72 * hell
+    return hell, c.astype(np.float32)
+
+
 def _kachel(work, k):
     if not G:
         lade_global(work)
@@ -342,15 +365,24 @@ def _kachel(work, k):
     fill = fill * (1 - wald) + np.array([.23, .25, .14], np.float32) * wald
     a = cv2.GaussianBlur(bad.astype(np.float32), (0, 0), 1.6)[..., None]
     out = f * (1 - a) + fill * (1 + .06 * noise) * a
+    heideraster = None
     hi = [G['w']['heide'][i] for i in G['ht'].query(rahmen)]
     if hi:
         hm = np.zeros((Q, Q), np.uint8)
         for g in hi:
             for p in polys(g.intersection(rahmen)):
                 cv2.fillPoly(hm, [px(np.array(r.coords)) for r in (p.exterior, *p.interiors)], 255, shift=4)
-        lm_ = out.mean(2, keepdims=True)
-        hw = cv2.GaussianBlur(hm, (0, 0), 3).astype(np.float32)[..., None] / 255 * np.clip((.52 - lm_) / .12, 0, 1) * np.clip(.62 + .3 * cv2.GaussianBlur(noise, (0, 0), 3)[..., None] * 3, .2, .9)
-        out = out * (1 - hw) + (np.array([.50, .30, .44], np.float32) * (.55 + 1.1 * lm_)) * hw
+        hw = cv2.GaussianBlur(hm, (0, 0), 3).astype(np.float32)[..., None] / 255
+        hell, neu_ = heidefarbe(out, rng, 2.048, E0 - GX0, GY0 + 26000 - N1)
+        out = out * (1 - .92 * hw) + neu_ * .92 * hw
+        # Raster für die Heidebüsche (2,5 m): 0 = keine, sonst je heller desto spärlicher
+        rh = lambda a: cv2.resize(a.astype(np.float32), (400, 400), interpolation=cv2.INTER_AREA)
+        wm = np.zeros((Q, Q), np.uint8)
+        for g in (fest, pfad.buffer(.5), feldweg.buffer(.6), schotter, wasser):
+            for p in polys(g):
+                cv2.fillPoly(wm, [px(np.array(r.coords)) for r in (p.exterior, *p.interiors)], 255, shift=4)
+        frei_ = (rh(hm) / 255 > .8) & (rh(wm) < 60) & (rh(crown) < .5) & (rh(bmd) < 1)
+        heideraster = np.where(frei_, 51 * np.clip(np.round(5 - 4 * cv2.GaussianBlur(rh(hell[..., 0]), (0, 0), 1.2)), 1, 5), 0).astype(np.uint8)
     dicht = len(B) > 40
     q = 2048 if dicht else 1024
     im = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
@@ -382,6 +414,8 @@ def _kachel(work, k):
             continue
         raster.setdefault((cx, cy), []).append((X, Y, r))
         nadel = int(ex2[y, x] < .11 and c.mean() < .3 and c[0] <= c[1] * 1.05)
+        if heideraster is not None and hh < 7 and c.mean() < .42 and hm[min(Q - 1, int(y * Q / 1000)), min(Q - 1, int(x * Q / 1000))] and not wald[min(Q - 1, y * 2), min(Q - 1, x * 2), 0] > .2:
+            nadel, r, c = 1, min(r, hh * .2), np.array([.20, .27, .19])      # niedrige dunkle Gehölze in der Heide: als Wacholder zeigen
         trees.append((X, Y, hh, r, nadel, *c))
     T = np.array(trees, float).reshape(-1, 8)
     zelle = np.zeros(17, int)
@@ -637,6 +671,8 @@ def _kachel(work, k):
     X, Y = np.meshgrid(xs, N1 - np.arange(101) * 10.)
     ab('hoehe', (gy(X.ravel(), Y.ravel()) - yref) * 50, 'i2')
     meta.update(yref=round(yref, 3), zellen=zelle.tolist(), ids=[b['id'] for b in B])
+    if heideraster is not None and heideraster.any():
+        ab('heide', heideraster, 'u1')
     j = json.dumps(meta, separators=(',', ':')).encode()
     j += b' ' * (-len(j) % 4)
     with open(f'{OUT}/{k}.bin', 'wb') as h:
@@ -656,9 +692,8 @@ def baue_uebersicht(work):
     for g in w['heide']:
         for p in polys(g):
             cv2.fillPoly(hm, [np.round(np.c_[(np.array(r.coords)[:, 0] - GX0), GY0 + 26000 - np.array(r.coords)[:, 1]] * 4096 / 26000 * 16).astype(np.int32) for r in (p.exterior, *p.interiors)], 255, shift=4)
-    l = a.mean(2, keepdims=True)
-    hw = hm[..., None] / 255 * np.clip((.52 - l) / .12, 0, 1) * .6
-    a = a * (1 - hw) + np.array([.50, .30, .44]) * (.55 + 1.1 * l) * hw
+    hw = hm[..., None].astype(np.float32) / 255 * .85
+    a = a * (1 - hw) + heidefarbe(a, np.random.default_rng(3), 4096 / 26000)[1] * hw
     Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/uebersicht.jpg', quality=74, optimize=True, progressive=True)
     H = np.load(f'{work}/hoehe.npy')[::-1][::5, ::5]           # Zeile 0 = Norden, 50 m
     with open(f'{OUT}/gelaende.bin', 'wb') as h:

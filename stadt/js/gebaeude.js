@@ -2,6 +2,7 @@
 // Bietet dieselbe Schnittstelle wie js/buildings.js, damit js/editor.js unverändert läuft.
 import * as THREE from 'three';
 import { grad } from './geo.js';
+import { oeffnungen, turm, giebelpferde } from './wahrzeichen.js';
 
 const M = 0.02, STOFF = { klinker: 0, putz: 1, holz: 4, feldstein: 5, fachwerk: 6 };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -111,11 +112,13 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     merke(P, b.v0 * 4, b.v1 * 4); merke(C, b.v0 * 4, b.v1 * 4);
     const male = (f, farbe, m) => { const c = farbe && rgb(farbe); for (let v = f.v0; v < f.v1; v++) { if (c) C.set(c, v * 4); if (m !== undefined) C[v * 4 + 3] = m; } };
     for (const f of F) {
-      if (f.wand) { let w = e.wand; for (const t of e.teile || []) if (f.oben > t.abHoehe - 8) w = t.wand; male(f, w?.farbe, STOFF[w?.material]); }
-      if (f.dach && e.dach?.farbe) male(f, e.dach.farbe);
+      if (f.wand) { let w = e.wand; for (const t of e.teile || []) if (f.oben > (t.ab ?? t.abHoehe - 8)) w = t.wand; male(f, w?.farbe, STOFF[w?.material]); }
+      if (f.dach && f.m === 2) male(f, e.dach?.farbe, { reet: 7, holz: 8 }[e.dach?.material]); else if (f.dach && e.dach?.farbe) male(f, e.dach.farbe);
+      if (f.steil && f.m === 2 && e.dach?.helm) male(f, e.dach.helm);
       if (f.traufe && (e.dach?.traufe || e.dach?.farbe)) male(f, e.dach.traufe || e.dach.farbe);
       if (walm) for (let v = f.v0; v < f.v1; v++) { if (f.wand) P[v * 4 + 1] = Math.min(P[v * 4 + 1], (f.grund + bis) / M); else P.copyWithin(v * 4, f.v0 * 4, f.v0 * 4 + 3); }
     }
+    const spitzen = []; for (const f of F) if (f.m === 2 && !f.steil) for (let v = f.v0; v < f.v1; v++) spitzen.push([P[v * 4] * M, P[v * 4 + 1] * M, P[v * 4 + 2] * M]);
     const waende = F.filter((f) => f.wand && f.u1 - f.u0 > 0.8), y0 = Math.min(...waende.map((f) => f.grund));
     if (!waende.length) { fertig(); return; }
 
@@ -134,7 +137,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     const passt = (f, u, y, w, h) => y + h <= Math.min(f.oben, bis) + 0.01 && [-1, 0, 1].every((i) => [0, 0.5, 1].every((j) => f.drin(u + i * w / 2, y + j * h)));
 
     // Läden
-    const l = e.laden || {}, fe = typeof e.fenster === 'object' ? e.fenster : { art: e.fenster }, rahmen = fe.rahmen ? rgb(fe.rahmen) : [237, 237, 232];
+    const l = e.laden || {}, fe = typeof e.fenster === 'object' ? e.fenster : { art: e.oeffnungen && e.fenster === 'kirche' ? 'keine' : e.fenster }, rahmen = fe.rahmen ? rgb(fe.rahmen) : [237, 237, 232];
     let fronten = (mein.laden || []).map((i) => { const t = o.teile.laden; return { x: t.P[i * 4] * M, y: t.P[i * 4 + 1] * M, z: t.P[i * 4 + 2] * M, w0: t.P[i * 4 + 3] / 32767 * Math.PI, b: t.D[i * 4] / 40, h: t.D[i * 4 + 1] / 40, c: rahmen, D: t.D[i * 4 + 2] }; });
     if (l.modus === 'aus' || l.modus === 'rundum') { markiseWeg(); (mein.laden || []).forEach((i) => weg('laden', i)); fronten = []; }
     if (l.modus === 'rundum') {
@@ -145,7 +148,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     if (l.markise && fronten.length && l.modus !== 'aus') { if (l.modus !== 'rundum') markiseWeg(); neu(o.nah, l.streifen === false ? welt.markise : gestreift(welt), fronten.map((x) => ({ ...x, c: rgb(l.markise) })), stoffe.stein, true); }
 
     // Fenster
-    const eigen = fe.abstand || fe.breite || fe.art === 'lichtband' || fe.art === 'kirche' && !(mein.fen || []).length || l.modus === 'aus' && mein.laden?.length || walm;
+    const eigen = fe.art !== 'keine' && fe.abstand || fe.breite || fe.art === 'lichtband' || fe.art === 'kirche' && !(mein.fen || []).length || l.modus === 'aus' && mein.laden?.length || walm;
     if (fe.art === 'keine' || eigen) { (mein.fen || []).forEach((i) => weg('fen', i)); if (l.modus === 'rundum' || fe.art === 'keine') (mein.tuer || []).forEach((i) => weg('tuer', i)); } else if (fe.rahmen) for (const i of mein.fen || []) { const t = o.teile.fen; merke(t.C, i * 4, i * 4 + 4); t.C.set(rahmen, i * 4); }
     if (eigen && fe.art !== 'keine') {
       const art = { kirche: [4.2, 1.2, 3.4, 2.2, 99], lichtband: [3.4, 3, 0.9, 2.4, 99] }[fe.art] || [{ eng: 1.35, weit: 5.4 }[fe.abstand] || 2.7, 0, 1.3, 0.95, 2.8], liste = [], ab = fronten.length ? 3.5 : 0;
@@ -169,15 +172,19 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
       k.rotateY(Math.atan2(f.nx, f.nz)); k.translate(f.x0 + f.dx * u + f.nx * ab, y0 + (t.hoehe ?? (l.markise ? 3.3 : 3.05)), f.z0 + f.dz * u + f.nz * ab);
       dazu(schildNetz(k, t.text, t.farbe || '#2b2b2b', t.textFarbe || '#ffffff', w / h));
     }
+    if (e.oeffnungen) oeffnungen(e.oeffnungen, { waende, an, passt, neu, o, stoffe });
+    if (e.turm) turm(e.turm, { grund: y0, x: e.turm.x - o.t.x, z: e.turm.z - o.t.z, dazu, neu, o, stoffe, schild: (g, bild) => schildNetz(g, '', '#000', '#fff', 1, bild) });
+    if (e.giebelpferde && spitzen.length) { const h = Math.max(...spitzen.map((p) => p[1])), L = spitzen.filter((p) => p[1] > h - 0.15); let b = null; for (const p of L) for (const q of L) { const d = Math.hypot(p[0] - q[0], p[2] - q[2]); if (!b || d > b[0]) b = [d, p, q]; } if (b[0] > 1) giebelpferde([b[1], b[2]], { dazu }); }
     if (e.bogen) { const f = richtung(e.bogen.richtung); for (const m of bogen(f, y0, e.bogen, walm ? e.dach.ueberstand ?? 0.5 : 0)) dazu(m); }
     fertig();
   }
 
   // ---------------------------------------------------------------- Formen
-  function schildNetz(g, text, bg, fg, verhaeltnis) {
-    const H = 128, c = document.createElement('canvas'), x = c.getContext('2d'); c.height = H; c.width = Math.min(2048, Math.max(64, Math.round(H * verhaeltnis)));
+  function schildNetz(g, text, bg, fg, verhaeltnis, bild) {
+    const H = 128, c = bild || document.createElement('canvas'); if (!bild) schreibe();
+    function schreibe() { const x = c.getContext('2d'); c.height = H; c.width = Math.min(2048, Math.max(64, Math.round(H * verhaeltnis)));
     x.fillStyle = bg; x.fillRect(0, 0, c.width, H);
-    if (text) { let s = H * 0.68; do { x.font = `700 ${s}px Bitter, Georgia, serif`; s *= 0.94; } while (x.measureText(text).width > c.width * 0.9 && s > 9); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, H * 0.54); }
+    if (text) { let s = H * 0.68; do { x.font = `700 ${s}px Bitter, Georgia, serif`; s *= 0.94; } while (x.measureText(text).width > c.width * 0.9 && s > 9); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, H * 0.54); } }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: stoffe.u.nacht.value * 0.8, roughness: 0.6, side: THREE.DoubleSide }));
     m.userData.eigenesMaterial = true; m.userData.noAO = true; stoffe.schilder.add(m.material); return m;

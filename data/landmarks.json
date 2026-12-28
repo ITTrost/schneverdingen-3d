@@ -1,137 +1,14 @@
 {
  "hinweis": "Aussehen einzelner Gebäude. id = LoD2-Gebäude-ID des LGLN (im Info-Panel unter 'Gebäude-ID'). Materialien: klinker, putz, feldstein, holz, fachwerk. Fenster: keine, wohnhaus, kirche, kirchturm, lichtband. 'teile' gelten für Gebäudeteile ab der angegebenen Höhe in Metern. 'fotos' sind entzerrte Fassadenfotos (tools/facade_photo.py), 'basis' die Geländehöhe des Gebäudes in m NHN. 'dach.farbe' ersetzt das Luftbild auf dem Dach (z. B. wenn Bäume darüber stehen). 'wand.bis' zeichnet die Wand oberhalb dieser Höhe als Dach (für steile Dächer, die im Modell fehlen). 'laden': modus auto|rundum|aus, markise, streifen, schild. 'fenster' auch als Objekt: art, abstand (eng|normal|weit), breite (0–1), rahmen (Farbe). 'schilder' und 'bogen' setzen Schriftzüge an die Wand in Richtung 'richtung' (Grad). 'dach.form': 'walm' ersetzt das Modelldach durch ein eigenes Walmdach (neigung, ueberstand, traufe = Farbe des Traufbretts); die Wand endet dann bei 'wand.bis'.",
  "gebaeude": [
-  {
-   "name": "Peter-und-Paul-Kirche",
-   "id": "DENILD8800004sAs",
-   "wand": {
-    "material": "feldstein",
-    "farbe": "#857c72"
-   },
-   "fenster": "kirche",
-   "teile": [
-    {
-     "abHoehe": 30,
-     "wand": {
-      "material": "klinker",
-      "farbe": "#8f3c2b"
-     },
-     "fenster": "kirchturm"
-    }
-   ],
-   "quelle": "Wikipedia: Peter-und-Paul-Kirche (Schneverdingen) – Feldsteinbau von 1745/46, neugotischer Backsteinturm, fast 56 m"
-  },
-  {
-   "name": "Eine-Welt-Kirche",
-   "id": "DENILD8800004qY1",
-   "wand": {
-    "material": "holz",
-    "farbe": "#8a7a66"
-   },
-   "fenster": "keine",
-   "teile": [
-    {
-     "abHoehe": 16,
-     "wand": {
-      "material": "holz",
-      "farbe": "#8d8c88"
-     }
-    }
-   ],
-   "quelle": "Wikipedia: Eine-Welt-Kirche – Holzbau zur Expo 2000, außen unbehandeltes Eichenholz in Brettstapelbauweise, Turmspitze aus grauen Kiefernstämmen"
-  },
-  {
-   "name": "Heimathaus De Theeshof",
-   "id": "DENILD8800008LIZ",
-   "wand": {
-    "material": "fachwerk",
-    "farbe": "#9a4632"
-   },
-   "fenster": "wohnhaus",
-   "annahme": true,
-   "quelle": "Annahme: Fachwerk-Hallenhaus mit Klinkergefachen, wie bei historischen Heidehöfen üblich – bitte mit Foto prüfen"
-  },
-  {
-   "name": "Heimathaus De Theeshof (Nebengebäude)",
-   "id": "DENILD8800004rZj",
-   "wand": {
-    "material": "fachwerk",
-    "farbe": "#9a4632"
-   },
-   "fenster": "keine",
-   "annahme": true,
-   "quelle": "Annahme wie oben – bitte mit Foto prüfen"
-  },
-  {
-   "name": "Eiscafé Venezia",
-   "id": "DENILD8800004qlI",
-   "wand": {
-    "material": "putz",
-    "farbe": "#f3f0ea",
-    "bis": 3.5
-   },
-   "fenster": {
-    "art": "keine",
-    "rahmen": "#f4f2ee"
-   },
-   "laden": {
-    "modus": "rundum",
-    "markise": "#f3f0ea",
-    "streifen": false
-   },
-   "dach": {
-    "form": "walm",
-    "farbe": "#4f463d",
-    "neigung": 36,
-    "ueberstand": 0.55,
-    "traufe": "#f3f0ea"
-   },
-   "bogen": {
-    "text": "V·E·N·E·Z·I·A",
-    "richtung": 120,
-    "breite": 4.2,
-    "stich": 0.85,
-    "unten": 4.0,
-    "stuetze": 0.55,
-    "abstand": 0.3,
-    "farbe": "#ffffff",
-    "textFarbe": "#c2185b"
-   },
-   "schilder": [
-    {
-     "text": "EIS",
-     "richtung": 120,
-     "versatz": -2.55,
-     "hoehe": 4.25,
-     "breite": 1.0,
-     "hoehe2": 0.42,
-     "abstand": 0.3,
-     "farbe": "#ffffff",
-     "textFarbe": "#c2185b"
-    },
-    {
-     "text": "CAFÉ",
-     "richtung": 120,
-     "versatz": 2.55,
-     "hoehe": 4.25,
-     "breite": 1.0,
-     "hoehe2": 0.42,
-     "abstand": 0.3,
-     "farbe": "#ffffff",
-     "textFarbe": "#c2185b"
-    }
-   ],
-   "quelle": "Nachgebaut nach einem Foto des Nutzers und Mapillary-Straßenfotos: weiße Glasfront, weiße Traufe, dunkles Walmdach, Schriftbogen „V·E·N·E·Z·I·A“ mit „EIS“ und „CAFÉ“"
-  },
-  {
-   "name": "Klinkerhaus am Eiscafé",
-   "id": "DENILD8800004rV9",
-   "wand": {
-    "material": "klinker",
-    "farbe": "#8f4f3c"
-   },
-   "fenster": "wohnhaus",
-   "quelle": "Klinkerfarbe aus einem Mapillary-Straßenfoto gemessen (Bild 2541654312808873, Foto: tian, CC BY-SA 4.0)"
-  }
+  {"name": "Peter-und-Paul-Kirche", "id": "DENILD8800004sAs", "wand": {"material": "feldstein", "farbe": "#a89f92"}, "fenster": "kirche", "teile": [{"abHoehe": 30, "ab": 12, "wand": {"material": "klinker", "farbe": "#a8705a"}, "fenster": "kirchturm"}], "quelle": "Form und Maße: LGLN. Dachfarbe aus dem Luftbild. Turm nach der Beschreibung bei Wikipedia (achteckiges Obergeschoss mit großen Schallöffnungen, Kranz von Ziergiebeln, goldener Hahn, fast 56 m). Fenster und Zifferblätter in Lage und Größe geschätzt.", "dach": {"farbe": "#9a6353", "helm": "#454c50"}, "turm": {"x": -15.45, "z": 195.25, "radius": 3.25, "farbe": "#a8705a", "achteckAb": 14.6, "giebelAb": 26.6, "giebelHoehe": 3.6, "schallAb": 17.6, "schallHoehe": 6.4, "uhrBei": 13.2, "spitze": 52.3}, "oeffnungen": [{"richtung": 0, "form": "rund", "b": 1.5, "h": 3.6, "y": 2.4, "abstand": 4.4, "ab": 3.5, "farbe": "#c98d74"}, {"richtung": 180, "form": "rund", "b": 1.5, "h": 3.6, "y": 2.4, "abstand": 4.4, "ab": 3.5, "farbe": "#c98d74"}]},
+  {"name": "Eine-Welt-Kirche", "id": "DENILD8800004qY1", "wand": {"material": "holz", "farbe": "#a39b8d"}, "fenster": "keine", "teile": [{"abHoehe": 16, "wand": {"material": "holz", "farbe": "#8d8c88"}}], "quelle": "Form und Maße: LGLN. Silbergraues Holzdach aus dem Luftbild, Eichenholz außen nach Wikipedia (Bau zur Expo 2000). Fenster geschätzt.", "dach": {"material": "holz", "farbe": "#c3c5c3", "helm": "#8d8c88"}, "oeffnungen": [{"richtung": 0, "form": "schmal", "b": 0.55, "h": 6, "y": 1.2, "anzahl": 3, "ab": 4.0, "farbe": "#8a8478"}, {"richtung": 180, "form": "schmal", "b": 0.55, "h": 6, "y": 1.2, "anzahl": 3, "ab": 4.0, "farbe": "#8a8478"}]},
+  {"name": "Theeshof, Nebengebäude", "id": "DENILD8800004rZj", "wand": {"material": "fachwerk", "farbe": "#a85f48"}, "fenster": "keine", "annahme": true, "quelle": "Annahme wie oben – bitte mit Foto prüfen", "dach": {"material": "reet", "farbe": "#8b8274"}},
+  {"name": "Eiscafé Venezia", "id": "DENILD8800004qlI", "wand": {"material": "putz", "farbe": "#f3f0ea", "bis": 3.5}, "fenster": {"art": "keine", "rahmen": "#f4f2ee"}, "laden": {"modus": "rundum", "markise": "#f3f0ea", "streifen": false}, "dach": {"form": "walm", "farbe": "#4f463d", "neigung": 36, "ueberstand": 0.55, "traufe": "#f3f0ea"}, "bogen": {"text": "V·E·N·E·Z·I·A", "richtung": 120, "breite": 4.2, "stich": 0.85, "unten": 4.0, "stuetze": 0.55, "abstand": 0.3, "farbe": "#ffffff", "textFarbe": "#c2185b"}, "schilder": [{"text": "EIS", "richtung": 120, "versatz": -2.55, "hoehe": 4.25, "breite": 1.0, "hoehe2": 0.42, "abstand": 0.3, "farbe": "#ffffff", "textFarbe": "#c2185b"}, {"text": "CAFÉ", "richtung": 120, "versatz": 2.55, "hoehe": 4.25, "breite": 1.0, "hoehe2": 0.42, "abstand": 0.3, "farbe": "#ffffff", "textFarbe": "#c2185b"}], "quelle": "Nachgebaut nach einem Foto des Nutzers und Mapillary-Straßenfotos: weiße Glasfront, weiße Traufe, dunkles Walmdach, Schriftbogen „V·E·N·E·Z·I·A“ mit „EIS“ und „CAFÉ“"},
+  {"name": "Klinkerhaus am Eiscafé", "id": "DENILD8800004rV9", "wand": {"material": "klinker", "farbe": "#8f4f3c"}, "fenster": "wohnhaus", "quelle": "Klinkerfarbe aus einem Mapillary-Straßenfoto gemessen (Bild 2541654312808873, Foto: tian, CC BY-SA 4.0)"},
+  {"name": "Heimathaus De Theeshof", "id": "DENILD8800004ssB", "wand": {"material": "fachwerk", "farbe": "#a85f48"}, "dach": {"material": "reet", "farbe": "#8f887b"}, "fenster": {"art": "wohnhaus", "rahmen": "#f1efe8", "abstand": "normal", "breite": 0.36}, "laden": {"modus": "aus"}, "giebelpferde": true, "oeffnungen": [{"richtung": 352, "form": "tor", "b": 3.2, "h": 3.0, "y": 0.05, "mitte": true, "ab": 5.2, "farbe": "#2f5a45"}], "annahme": true, "quelle": "Form und Maße: LGLN. Graues Reetdach aus dem Luftbild. Fachwerk, Dielentor und Giebelpferde sind eine Annahme nach typischen Heidehöfen."},
+  {"name": "Theeshof, Nebengebäude mit Pfannendach", "id": "DENILD8800004sxk", "wand": {"material": "fachwerk", "farbe": "#a85f48"}, "dach": {"farbe": "#a06450"}, "annahme": true, "quelle": "Rotes Dach aus dem Luftbild, Fachwerk angenommen."},
+  {"name": "Rathaus", "id": "DENILD8800004qGU", "dach": {"farbe": "#9c6857"}, "quelle": "Form: LGLN. Ziegelrotes Dach aus dem Luftbild."},
+  {"name": "Theeshof, Scheune", "id": "DENILD8800004smE", "wand": {"material": "fachwerk", "farbe": "#a85f48"}, "dach": {"material": "reet", "farbe": "#8f887b"}, "annahme": true, "quelle": "Form: LGLN. Helles Reetdach aus dem Luftbild, Fachwerk angenommen."}
  ]
 }

@@ -25,8 +25,8 @@ const melde = (t) => { $('stand').textContent = t; $('stand').hidden = !t; };
 
 // Reichweiten in Metern je Gerät
 const STUFEN = {
-  hoch: { reichweite: 3000, bildnah: 1300, bild: 2048, fenster: 420, scheiben: 1700, baumnah: 200, baummittel: 1100, baumfern: 3000, schatten: 4096, ao: true, dpr: 2 },
-  handy: { reichweite: 1700, bildnah: 550, bild: 1024, fenster: 240, scheiben: 900, baumnah: 90, baummittel: 450, baumfern: 1800, schatten: 2048, ao: false, dpr: 1.5 },
+  hoch: { reichweite: 3000, bildnah: 1300, bild: 2048, fenster: 420, scheiben: 1700, baumnah: 200, baummittel: 1100, baumfern: 3000, duenn: 1.7, kraut: 110, busch: 15, schatten: 4096, ao: true, dpr: 2 },
+  handy: { reichweite: 1700, bildnah: 550, bild: 1024, fenster: 240, scheiben: 900, baumnah: 90, baummittel: 450, baumfern: 1800, duenn: 2.4, kraut: 60, busch: 9, schatten: 2048, ao: false, dpr: 1.5 },
 };
 const stufe = { ...STUFEN[frage.get('stufe')] || STUFEN[handy ? 'handy' : 'hoch'] };
 
@@ -91,6 +91,7 @@ function groesse() {
 // ---------------------------------------------------------------- Ansichten
 // Ziel (x, z), Entfernung, Blickrichtung (0 = nach Norden, 90 = nach Osten), Neigung über dem Horizont
 const ANSICHTEN = {
+  heide: { x: 3185, z: 955, d: 46, blick: 40, neigung: 11 },
   uebersicht: { x: -60, z: 60, d: 1050, blick: 20, neigung: 30 },
   ort: { x: -30, z: 105, d: 400, blick: 6, neigung: 23 },
   innenstadt: { x: -20, z: -45, d: 175, blick: 325, neigung: 21 },
