@@ -207,7 +207,7 @@ def hexc(h):
 
 KLINKER = [hexc(c) for c in ('#96604f', '#a26a55', '#85503f', '#a8745c', '#74493d', '#9a6450', '#6b4a40', '#b08d72', '#8a5546')]
 PUTZ = [hexc(c) for c in ('#efe9dc', '#f2eee6', '#e6d9bd', '#e9dfd0', '#d9d5cc', '#f0e2c4')]
-MAT = {'klinker': 0, 'putz': 1, 'ziegel': 2, 'glatt': 3, 'holz': 4, 'feldstein': 5, 'fachwerk': 6}
+# Stoffe: 0 Klinker, 1 Putz, 2 Dachpfannen, 3 glatt, 4 Holz, 5 Feldstein, 6 Fachwerk (stadt/js/stoffe.js)
 G = {}
 
 
@@ -233,7 +233,6 @@ def lade_global(work):
     G['wt'] = STRtree(G['w']['wasser'])
     G['ht'] = STRtree(G['w']['heide'])
     G['lp'] = STRtree([Point(p) for p in G['w']['laeden']])
-    G['lm'] = {g['id']: g for g in json.load(open(os.path.join(ROOT, 'data', 'landmarks.json')))['gebaeude']}
     G['b'] = set(json.load(open(f'{work}/tiles.json'))['b'])
 
 
@@ -415,7 +414,7 @@ def _kachel(work, k):
         except ValueError:
             seed = bi
         rr = np.random.default_rng(seed)
-        L, fn = G['lm'].get(b['id']), b['fn']
+        fn = b['fn']
         grund = float(gy(b['c'][0], b['c'][1])[0]) - yref     # Häuser stehen unverzerrt auf dem überhöhten Gelände
         zb, hh = b['z0'], b['z1'] - b['z0']
         w2 = lambda p: np.c_[p[:, 0] - MX, p[:, 2] - zb + grund, MY - p[:, 1]]
@@ -430,8 +429,6 @@ def _kachel(work, k):
         mat = 0 if brick else 1
         if shed and rr.random() < .3:
             mat, col = 4, [[.42, .31, .22], [.33, .27, .22], [.5, .42, .33]][rr.integers(3)]
-        if L:
-            col, mat = hexc(L['wand']['farbe']), MAT.get(L['wand']['material'], 1)
         fc = [.93, .93, .91] if rr.random() < .8 else [.28, .2, .15]
         cs = []                                              # Dachfarbe aus dem Luftbild
         for g in b['foot']:
@@ -443,8 +440,6 @@ def _kachel(work, k):
                     cs.append(c)
         rc = np.median(cs, 0) if len(cs) > 5 else np.array([.45, .29, .24])
         rc = np.clip((rc - rc.mean()) * 1.25 + np.clip(rc.mean() * 1.05, .27, .7), .08, .9)
-        if L and L.get('dach', {}).get('farbe'):
-            rc = np.array(hexc(L['dach']['farbe']))
         key = lambda p, q: tuple(sorted((tuple(np.round(p, 1)), tuple(np.round(q, 1)))))
         kanten = {}
         for t, rs in b['parts']:
@@ -467,13 +462,9 @@ def _kachel(work, k):
                 r2 = [np.c_[(q - o) @ d, q[:, 2] - zb] for q in rs]
                 pos = np.vstack(rs)
                 uv = np.vstack(r2)
-                wc, wm = col, mat
-                if L and L.get('teile') and r[:, 2].max() - zb > L['teile'][0]['abHoehe'] - 8:
-                    tl = L['teile'][0]['wand']
-                    wc, wm = hexc(tl['farbe']), MAT.get(tl['material'], mat)
                 pw = w2(pos)
                 pw[uv[:, 1] < .3, 1] -= 1.6                  # Wand bis unter das Gelände ziehen
-                netz.add(pw, nw(nn_), uv, wc, wm, tri(r2), bi)
+                netz.add(pw, nw(nn_), uv, col, mat, tri(r2), bi)
                 le, zl, zh = r2[0][:, 0].max(), r2[0][:, 1].min(), r2[0][:, 1].max()
                 if shed or le < 1.7 or zh - zl < 2:
                     continue
@@ -557,7 +548,7 @@ def _kachel(work, k):
                     elif offen[h_]:
                         q[i] = r[i] + pb * ov
                 q[:, 2] += .06
-                down = np.array([nn_[0], nn_[1], 0]) / np.linalg.norm(nn_[:2]) if steil else np.array([1., 0, 0])
+                down = np.array([0, 0, -1.]) if abs(nn_[2]) < .02 else np.array([nn_[0], nn_[1], 0]) / np.linalg.norm(nn_[:2]) if steil else np.array([1., 0, 0])
                 ax = np.cross(nn_, down)
                 ax /= np.linalg.norm(ax)
                 sl = np.cross(nn_, ax)
@@ -570,8 +561,6 @@ def _kachel(work, k):
                     vv = np.clip(vv, -300, 300)
                 netz.add(w2(pos), nw(nn_), vv, rc if steil else rc * .6 + .22, 2 if steil else 3, ix, bi)
                 traufe = [.8, .78, .74] if steil and brick else list(rc * .7)
-                if L and L.get('dach', {}).get('traufe'):
-                    traufe = hexc(L['dach']['traufe'])
                 for i in range(N):
                     if offen[i]:
                         p0, p1, pp, dz = q[i], q[(i + 1) % N], quer(i), np.array([0, 0, -.2])

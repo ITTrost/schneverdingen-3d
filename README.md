@@ -18,7 +18,7 @@ Die Position steht in der Adresszeile (`#karte=zoom/lat/lon/drehung/neigung`). S
 
 ## Neue Stadtansicht (`stadt/`, im Aufbau)
 
-Unter `…/stadt/` entsteht die Nachfolgerin der Karte: eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, Putz, Dachpfannen, Fenster, Türen, Schaufenster, Straßen mit Gehwegen und Bäume werden als echte Formen gezeichnet, nicht als Foto. Suche, Tour, Ebenen und Bearbeitungsmodus gibt es dort noch nicht.
+Unter `…/stadt/` entsteht die Nachfolgerin der Karte: eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, Putz, Dachpfannen, Fenster, Türen, Schaufenster, Straßen mit Gehwegen und Bäume werden als echte Formen gezeichnet, nicht als Foto. Suche, Heide-Tour, Tageszeit, Kartenebenen, Gebäude-Info und Bearbeitungsmodus (`…/stadt/?bearbeiten`) sind übertragen. Die Ansicht steht in der Adresszeile (`#blick=x,z,Entfernung,Richtung,Neigung`) und lässt sich als Link teilen.
 
 | Datei | Inhalt |
 |---|---|
@@ -26,7 +26,10 @@ Unter `…/stadt/` entsteht die Nachfolgerin der Karte: eine eigenständige 3D-S
 | `stadt/js/welt.js` | lädt die 1-km-Kacheln rund um den Blickpunkt, wählt Detailstufen |
 | `stadt/js/stoffe.js` | Materialien und Formen: Klinker, Dach, Wege, Fenster, Bäume |
 | `stadt/js/himmel.js` | Himmel, Sonne, Schatten (Testadresse: `?zeit=21`) |
-| `data/stadt/` | Kacheln, erzeugt mit `tools/stadt_daten.py` |
+| `stadt/js/gebaeude.js` | Gebäude anklicken und einzeln gestalten nach `data/landmarks.json` |
+| `stadt/js/namen.js`, `ebenen.js`, `info.js`, `geo.js` | Beschriftung, Kartenebenen, Info-Feld, Koordinaten |
+| `js/search.js`, `tour.js`, `editor.js`, `config.js`, `sun.js` | gemeinsam mit der bisherigen Karte genutzt |
+| `data/stadt/` | Kacheln aus `tools/stadt_daten.py`, Namen, Linien und Flächen aus `tools/stadt_karte.py`; Rohdaten lädt `tools/stadt_laden.py` |
 
 `tools/stadt_daten.py` braucht LoD2, Luftbild (DOP20), Oberflächenmodell (DOM1) und OpenFreeMap-Kacheln als Rohdaten; der Aufbau des Arbeitsordners steht im Kopf der Datei. Fenster, Türen und Wandfarben sind nach Regeln erzeugt, nicht vermessen. Die Bäume kommen aus dem Oberflächenmodell: Lage, Höhe und Farbe sind echt, die Kronenform nicht. Das Gelände ist hier 2-fach überhöht.
 

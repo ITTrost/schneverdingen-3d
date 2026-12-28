@@ -51,9 +51,9 @@ export class Himmel {
     this.radius = 0;
   }
 
-  /** Uhrzeit setzen (Stunde, Ortszeit an einem Sommertag). */
-  uhrzeit(stunde) {
-    const datum = new Date(Date.UTC(2026, 5, 20, 0, 0) + (stunde - 2) * 3600e3);
+  /** Uhrzeit setzen: Stunde an einem Sommertag (20. Juni) oder ein echter Zeitpunkt. */
+  uhrzeit(stunde, zeitpunkt) {
+    const datum = zeitpunkt || new Date(Date.UTC(2026, 5, 20, 0, 0) + (stunde - 2) * 3600e3);
     const { altitude, azimuth } = sunPosition(datum, LAT, LON);
     const nacht = 1 - smooth(-8, 1, altitude), gold = 1 - smooth(3, 24, altitude);
     this.nacht = nacht;
@@ -68,10 +68,10 @@ export class Himmel {
     setz(this.u.wolke, [1.05, 1.03, 1.0], [1.15, 0.72, 0.52], [0.03, 0.036, 0.055]);
     this.u.nacht.value = nacht;
     this.sonne.color.setRGB(...mix(mix([1, 0.86, 0.68], [1, 0.56, 0.28], gold), [0.45, 0.58, 1], nacht));
-    this.sonne.intensity = mond ? 0.35 * smooth(0.5, 1, nacht) : 4.3 * smooth(-1, 7, altitude);
+    this.sonne.intensity = mond ? 0.35 * smooth(0.5, 1, nacht) : (4.3 + 2 * gold) * smooth(-1, 7, altitude);
     const nebel = this.u.rand.value.clone().lerp(this.u.oben.value, 0.25).multiplyScalar(0.86);
     this.scene.fog.color.copy(nebel);
-    this.scene.environmentIntensity = 0.68 + nacht * 0.7;
+    this.scene.environmentIntensity = 0.68 + gold * (1 - nacht) * 0.6 + nacht * 1.1;
     this.umgebung?.dispose();
     this.umgebung = this.pmrem.fromScene(this.probe, 0, 0.1, 100);
     this.scene.environment = this.umgebung.texture;

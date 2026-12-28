@@ -80,7 +80,14 @@ function ersetze(src, paare) {
 }
 
 export function stoffe(renderer) {
-  const u = { nacht: { value: 0 }, zeit: { value: 0 }, stoff: { value: stoffTextur(Math.min(8, renderer.capabilities.getMaxAnisotropy())) } };
+  const leer = new THREE.DataTexture(new Uint8Array(4), 1, 1); leer.needsUpdate = true;
+  const u = { nacht: { value: 0 }, maske: { value: leer }, flaechen: { value: new THREE.Vector3() }, linien: { value: 0 }, stoff: { value: stoffTextur(Math.min(8, renderer.capabilities.getMaxAnisotropy())) } };
+
+  // Ebenen „Heide“, „Wald“, „Moor“ färben Boden, Wege und Bäume; Ausdehnung wie das Übersichtsbild
+  const EBENEN = `uniform sampler2D ebMaske;uniform vec3 flaechen;
+    vec3 ebene(vec3 c,vec2 p){if(flaechen==vec3(0.))return c;vec3 m=smoothstep(.35,.65,texture2D(ebMaske,vec2((p.x+13700.)/26000.,(12000.-p.y)/26000.)).rgb)*flaechen;
+      float l=.35+1.6*dot(c,vec3(.3,.6,.1));c=mix(c,vec3(.50,.12,.46)*l,m.r*.72);c=mix(c,vec3(.04,.36,.11)*l,m.g*.7);return mix(c,vec3(.05,.27,.52)*l,m.b*.75);}`;
+  const mitEbenen = (s) => { s.uniforms.ebMaske = u.maske; s.uniforms.flaechen = u.flaechen; s.uniforms.linien = u.linien; };
 
   // --- Häuser
   const haus = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
@@ -106,15 +113,19 @@ export function stoffe(renderer) {
   // --- Boden (Luftbild mit feiner Körnung)
   const bodenShader = (maske) => (s) => {
     if (maske) s.uniforms.maske = maske;
+    mitEbenen(s);
     s.vertexShader = ersetze(s.vertexShader, [['#include <common>', '#include <common>\nvarying vec3 vW;'], ['#include <fog_vertex>', '#include <fog_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;']]);
     s.fragmentShader = ersetze(s.fragmentShader, [
-      ['#include <common>', `#include <common>\nvarying vec3 vW;${maske ? 'uniform sampler2D maske;' : ''}${RAUSCH}`],
+      ['#include <common>', `#include <common>\nvarying vec3 vW;${maske ? 'uniform sampler2D maske;' : ''}uniform float linien;${EBENEN}${RAUSCH}`],
       ['#include <map_fragment>', `#include <map_fragment>
         ${maske ? 'if(texture2D(maske,vMapUv).r>.5)discard;' : ''}
         float dn=length(vViewPosition);
         diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,1.12);
         if(dn<260.){float g=rs(vW.xz*5.)*.5+rs(vW.xz*21.)*.5;float gr=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*14.,0.,1.);
-          diffuseColor.rgb*=1.+(g-.5)*(.3+.55*gr)*(1.-smoothstep(60.,260.,dn));}`],
+          diffuseColor.rgb*=1.+(g-.5)*(.3+.55*gr)*(1.-smoothstep(60.,260.,dn));}
+        diffuseColor.rgb=ebene(diffuseColor.rgb,vW.xz);
+        if(linien>0.){float q=vW.y/10.,w=fwidth(q);float a=(1.-smoothstep(w,w*2.,abs(fract(q+.5)-.5)))*.55;q/=5.;w=fwidth(q);a=max(a,(1.-smoothstep(w*1.5,w*2.8,abs(fract(q+.5)-.5)))*.95);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.13,.04),a*(1.-smoothstep(.2,.5,w*5.)));}`],
     ]);
   };
   const boden = (map) => { const m = new THREE.MeshStandardMaterial({ map, roughness: 1 }); m.onBeforeCompile = bodenShader(null); m.customProgramCacheKey = () => 'boden'; return m; };
@@ -149,9 +160,9 @@ export function stoffe(renderer) {
   // --- Bauteile je Fenster, Tür, Laden: Lage (xyz, Drehung) und Maß stecken in den Instanzdaten
   const instanz = (m, { glas = false, baum = 0, tiefe = false } = {}) => {
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { nacht: u.nacht });
+      Object.assign(s.uniforms, { nacht: u.nacht }); mitEbenen(s);
       const kopf = baum
-        ? 'attribute vec4 iP,iD;attribute vec4 iC;attribute vec4 art;varying vec3 vF;varying vec2 vL;varying float vS;varying vec3 vO;\nmat2 dr(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}'
+        ? 'attribute vec4 iP,iD;attribute vec4 iC;attribute vec4 art;varying vec3 vF;varying vec2 vB;varying vec2 vL;varying float vS;varying vec3 vO;\nmat2 dr(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}'
         : 'attribute vec4 iP,iD;attribute vec4 iC;varying vec4 vI;varying vec2 vG;\nmat2 dr(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}';
       const lage = baum ? `
         float hh=iD.x/8.,rr=iD.y/30.,sd=iP.w,kf=step(.5,iD.z)*step(9.,hh)*step(mod(sd,10.),5.5);
@@ -159,7 +170,7 @@ export function stoffe(renderer) {
         ${baum === 3 ? 'rr*=1.55;' : ''}
         if(art.a<.5)q*=vec3(.021*hh,.62*hh,.021*hh);else{q.xz*=rr*(1.+.12*sin(sd*3.));q.y=hh*(tr+(1.-tr)*.5)+q.y*hh*(1.-tr)*.5;}
         vec3 transformed=q+iP.xyz*.02;vL=uv;vS=art.a;vO=position;
-        vF=pow(iC.rgb,vec3(2.2));` : `
+        vF=pow(iC.rgb,vec3(2.2));vB=(modelMatrix*vec4(iP.xyz*.02,1.)).xz;` : `
         float an=iP.w/32767.*PI;vec3 q=position*vec3(iD.x/40.,iD.y/40.,1.);q.xz=dr(-an)*q.xz;vec3 transformed=q+iP.xyz*.02;
         vI=vec4(iC.rgb,fract(iP.x*.0137+iP.y*.031+iP.z*.0071));vG=position.xy;`;
       s.vertexShader = ersetze(s.vertexShader, [['#include <common>', '#include <common>\n' + kopf], ['#include <begin_vertex>', lage]]);
@@ -169,14 +180,14 @@ export function stoffe(renderer) {
           : 'vec3 objectNormal=normal;objectNormal.xz=dr(-iP.w/32767.*PI)*objectNormal.xz;']]);
       }
       if (baum) {
-        s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vF;varying vec2 vL;varying float vS;varying vec3 vO;uniform sampler2D blatt;uniform float nacht;' + RAUSCH + '\nvoid main() {' + (baum === 1 ? 'if(vS>.5&&texture2D(blatt,vL).a<.45)discard;' : ''));
+        s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vF;varying vec2 vB;varying vec2 vL;varying float vS;varying vec3 vO;uniform sampler2D blatt;uniform float nacht;' + EBENEN + RAUSCH + '\nvoid main() {' + (baum === 1 ? 'if(vS>.5&&texture2D(blatt,vL).a<.45)discard;' : ''));
         if (baum === 1) s.uniforms.blatt = { value: m.userData.blatt };
         if (!tiefe && m.isMeshStandardMaterial) {
           s.fragmentShader = ersetze(s.fragmentShader, [
             ['#include <color_fragment>', `vec3 f=vF;float mx=max(max(f.r,f.g),max(f.b,.004));bool rot=f.r>f.g*1.25;
               f/=mx;if(!rot)f=vec3(f.r*.5+f.g*.27,f.g*.95,f.b*.42+f.g*.12);f*=.155+.16*mx;
               ${baum === 1 ? 'f*=pow(texture2D(blatt,vL).rgb,vec3(2.2))*vColor.r*1.55;' : 'f*=(.18+1.1*(rs(vO.xz*6.+3.)*.34+rs(vO.xy*7.)*.33+rs(vO.zy*7.+9.)*.33))*vColor.r*1.02;'}
-              if(vS<.5)f=vec3(.10,.07,.05);diffuseColor.rgb=f;`],
+              if(vS<.5)f=vec3(.10,.07,.05);diffuseColor.rgb=ebene(f,vB);`],
             ['#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*${baum === 1 ? '.42' : '.12'}*(1.-nacht);`],
             ['#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')],
           ]);
@@ -202,6 +213,15 @@ export function stoffe(renderer) {
 
   const bauTiefe = instanz(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), { tiefe: true });
 
+  // Laternen: leuchtender Kopf und warmer Lichtkreis auf dem Boden, nur nachts
+  const kopf = instanz(new THREE.MeshStandardMaterial({ color: 0xddddcc, emissive: 0xffc27a, emissiveIntensity: 0 }));
+  const kreis = instanz(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -30 }));
+  const schilder = new Set();
+  const nachtLicht = (n) => {
+    u.nacht.value = n; kopf.emissiveIntensity = n * 6; kreis.color.setRGB(0.55 * n, 0.34 * n, 0.15 * n);
+    for (const m of schilder) m.emissiveIntensity = n * 0.8;
+  };
+
   // --- Bäume
   saat = 5;
   const c = document.createElement('canvas'); c.width = c.height = 256;
@@ -216,7 +236,7 @@ export function stoffe(renderer) {
   // Normalen für die Umgebungsverdeckung
   const nBasis = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
   nBasis.blending = THREE.NoBlending;
-  return { u, bauTiefe, haus, boden, ferne, weg, rahmen, glas, stein, laub, laubTiefe, kugel, kugelTiefe, nBasis };
+  return { u, kopf, kreis, schilder, nachtLicht, bauTiefe, haus, boden, ferne, weg, rahmen, glas, stein, laub, laubTiefe, kugel, kugelTiefe, nBasis };
 }
 
 // ------------------------------------------------------------------ Grundformen

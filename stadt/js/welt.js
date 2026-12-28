@@ -6,7 +6,7 @@ const M = 0.02;                                    // gespeicherte Einheit: 2 cm
 const F = 0.07, F2 = 0.035;
 const V = new URL(import.meta.url).searchParams.get('v') || 'dev';
 const DATEN = new URL('../../data/stadt/', import.meta.url).href;
-const url = (n) => `${DATEN}${n}?v=${V}`;
+export const url = (n) => `${DATEN}${n}?v=${V}`;
 
 async function hole(n) {
   const r = await fetch(url(n));
@@ -33,7 +33,13 @@ export class Welt {
     const m = new THREE.BoxGeometry(1.08, .012, 1.5); m.translate(0, 0, .75); m.rotateX(.3); m.translate(0, 1.07, .1);
     m.setAttribute('color', new THREE.Float32BufferAttribute(new Array(72).fill(1), 3));
     this.markise = m;
-    this.laterne = kaesten([[.12, 6, .12, 0, 3, 0, [.3, .33, .34]], [.1, .08, 1.3, 0, 6, .6, [.3, .33, .34]], [.22, .1, .5, 0, 5.95, 1.2, [.8, .8, .75]]]);
+    this.laterne = kaesten([[.12, 6, .12, 0, 3, 0, [.3, .33, .34]], [.1, .08, 1.3, 0, 6, .6, [.3, .33, .34]]]);
+    this.lampenkopf = kaesten([[.24, .1, .55, 0, 5.95, 1.2]]);
+    const k = new THREE.CircleGeometry(9.5, 22); k.rotateX(-Math.PI / 2); k.translate(0, .5, 1.2);
+    k.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: k.attributes.position.count }, (_, i) => (i ? [0, 0, 0] : [1, 1, 1])).flat(), 3));
+    this.lichtkreis = k;
+    this.sicht = { haus: true, baum: true };
+    this.beiKachel = null;
   }
 
   async start() {
@@ -150,22 +156,25 @@ export class Welt {
       g.setAttribute('iC', new THREE.InstancedBufferAttribute(C.subarray(von * 4, bis * 4), 4, true)); g.instanceCount = bis - von; g.boundingSphere = sph;
       const m = new THREE.Mesh(g, mat); m.castShadow = wirft; m.receiveShadow = true; if (wirft) m.customDepthMaterial = st.bauTiefe; return m;
     };
+    o.instanzen = instanzen; o.teile = {};
     o.nah = new THREE.Group(); o.glas = new THREE.Group(); G.add(o.nah, o.glas); o.nah.visible = false;
     for (const [name, form] of [['fen', this.fenster], ['tuer', this.tuer], ['laden', this.front]]) {
       const P = A(name + 'P'); if (!P) continue; const D = A(name + 'D'), C = A(name + 'C');
       const m = instanzen(form, P, D, C, st.rahmen, { wirft: name !== 'fen' }); m.userData.noAO = true; o.nah.add(m);
-      if (name !== 'tuer') { const s = instanzen(this.scheibe, P, D, C, st.glas); s.userData.noAO = true; o.glas.add(s); }
+      const teil = o.teile[name] = { P, D, C, netze: [m] };
+      if (name !== 'tuer') { const s = instanzen(this.scheibe, P, D, C, st.glas); s.userData.noAO = true; o.glas.add(s); teil.netze.push(s); }
       if (name === 'laden') {
         const farben = [[143, 47, 43], [47, 90, 74], [217, 207, 184], [51, 71, 94]], i = []; for (let q = 0; q < P.length / 4; q++) if (D[q * 4 + 2]) i.push(q);
         if (i.length) {
           const w = (a) => { const r = new a.constructor(i.length * 4); i.forEach((q, j) => r.set(a.subarray(q * 4, q * 4 + 4), j * 4)); return r; };
           const c = w(C); i.forEach((q, j) => c.set(farben[(D[q * 4 + 2] - 1) % 4], j * 4));
-          const mk = instanzen(this.markise, w(P), w(D), c, st.stein, { wirft: true }); mk.userData.noAO = true; o.nah.add(mk);
+          const mk = instanzen(this.markise, w(P), w(D), c, st.stein, { wirft: true }); mk.userData.noAO = true; o.nah.add(mk); o.teile.markise = { index: i, D: mk.geometry.attributes.iD.array, netze: [mk] };
         }
       }
     }
     const LP = A('lampen');
-    if (LP) { const n = LP.length / 4, D = new Uint8Array(n * 4).fill(40), C = new Uint8Array(n * 4).fill(255), m = instanzen(this.laterne, LP, D, C, st.rahmen, { wirft: true }); m.userData.noAO = true; o.nah.add(m); }
+    if (LP) { const n = LP.length / 4, D = new Uint8Array(n * 4).fill(40), C = new Uint8Array(n * 4).fill(255), m = instanzen(this.laterne, LP, D, C, st.rahmen, { wirft: true }); m.userData.noAO = true; o.nah.add(m);
+      o.licht = new THREE.Group(); for (const [f, s] of [[this.lampenkopf, st.kopf], [this.lichtkreis, st.kreis]]) { const l = instanzen(f, LP, D, C, s); l.receiveShadow = false; l.renderOrder = 3; l.userData.noAO = true; o.licht.add(l); } G.add(o.licht); }
     // Bäume in 250-m-Zellen mit drei Detailstufen
     o.zellen = [];
     const BP = A('baumP');
@@ -178,8 +187,8 @@ export class Welt {
         o.zellen.push({ m: new THREE.Vector3(mx, my, mz), sph: new THREE.Sphere(new THREE.Vector3(mx, my + 10, mz), 200), teile: l.filter((q) => q.length).map((q) => ({ nadel: q === l[1], P: wahl(q, BP), D: wahl(q, BD), C: wahl(q, BC), n: q.length })), stufe: -1, g: null });
       }
     }
-    o.instanzen = instanzen;
     this.scene.add(G);
+    this.beiKachel?.(o);
     this.maskiere(t, 255);
   }
 
@@ -190,8 +199,9 @@ export class Welt {
 
   detail(o, p) {
     const s = this.stufe, st = this.stoffe, d = Math.hypot(o.t.d, Math.max(0, p.y - o.yref) * .8);
-    const nah = d < s.fenster; if (o.nah.visible !== nah) { o.nah.visible = nah; this.neu = true; }
-    o.glas.visible = d < s.scheiben;
+    const nah = d < s.fenster && this.sicht.haus; if (o.nah.visible !== nah) { o.nah.visible = nah; this.neu = true; }
+    o.glas.visible = d < s.scheiben && this.sicht.haus; if (o.haus) o.haus.visible = this.sicht.haus; if (o.zusatz) o.zusatz.visible = this.sicht.haus;
+    if (o.licht) o.licht.visible = st.u.nacht.value > 0.05 && d < s.scheiben;
     if (o.klein && o.t.d < s.bildnah * .8 && !o.holt) {
       o.holt = true;
       this.bodenbild(o.t, false).then((b) => { const alt = o.boden.material; o.boden.material = st.boden(b); alt.map.dispose(); alt.dispose(); o.klein = false; this.neu = true; }).catch(() => {}).finally(() => { o.holt = false; });
@@ -199,7 +209,7 @@ export class Welt {
     for (const z of o.zellen) {
       const e = Math.hypot(p.x - o.t.x - z.m.x, p.y - o.yref - z.m.y, p.z - o.t.z - z.m.z) - 130, h = z.stufe;
       const f = (g, k) => g * (h >= 0 && h <= k ? 1.1 : 1);                                  // Hysterese gegen Flackern
-      const n = e < f(s.baumnah, 0) ? 0 : e < f(s.baummittel, 1) ? 1 : e < f(s.baumfern, 2) ? 2 : 3;
+      const n = !this.sicht.baum ? 3 : e < f(s.baumnah, 0) ? 0 : e < f(s.baummittel, 1) ? 1 : e < f(s.baumfern, 2) ? 2 : 3;
       if (n === h) continue;
       if (z.g) { o.gruppe.remove(z.g); z.g.children.forEach((m) => m.geometry.dispose()); z.g = null; }
       z.stufe = n; this.neu = true;
@@ -216,7 +226,7 @@ export class Welt {
   }
 
   entlade(k) {
-    const o = this.kacheln.get(k); this.kacheln.delete(k); this.scene.remove(o.gruppe); this.maskiere(o.t, 0);
+    const o = this.kacheln.get(k); this.beiEntladen?.(o); this.kacheln.delete(k); this.scene.remove(o.gruppe); this.maskiere(o.t, 0);
     o.boden.material.map.dispose(); o.boden.material.dispose();
     o.gruppe.traverse((m) => m.geometry?.dispose()); this.neu = true;
   }

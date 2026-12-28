@@ -4,15 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Schneverdingen 3D: neue Stadtansicht</title>
-  <meta name="description" content="Schneverdingen als begehbare 3D-Szene mit Häusern, Straßen, Bäumen und Gelände.">
+  <meta name="description" content="Schneverdingen als 3D-Szene: Orte suchen, Gebäude ansehen, Kartenebenen einblenden und einen Rundflug durch die Heide machen.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="../css/style.css?v=__VERSION__">
   <link rel="stylesheet" href="stadt.css?v=__VERSION__">
+  <!-- Alle Dateien tragen die Version, damit Browser nie alte und neue Dateien mischen -->
   <script type="importmap">
   { "imports": {
     "three": "../vendor/three-180/three.module.min.js",
-    "three/addons/": "../vendor/three-180/addons/"
+    "three/addons/": "../vendor/three-180/addons/",
+    "../js/config.js": "../js/config.js?v=__VERSION__",
+    "../js/search.js": "../js/search.js?v=__VERSION__",
+    "../js/tour.js": "../js/tour.js?v=__VERSION__",
+    "../js/editor.js": "../js/editor.js?v=__VERSION__",
+    "../js/sun.js": "../js/sun.js?v=__VERSION__",
+    "./js/main.js": "./js/main.js?v=__VERSION__",
+    "./js/geo.js": "./js/geo.js?v=__VERSION__",
+    "./js/himmel.js": "./js/himmel.js?v=__VERSION__",
+    "./js/stoffe.js": "./js/stoffe.js?v=__VERSION__",
+    "./js/welt.js": "./js/welt.js?v=__VERSION__",
+    "./js/namen.js": "./js/namen.js?v=__VERSION__",
+    "./js/ebenen.js": "./js/ebenen.js?v=__VERSION__",
+    "./js/gebaeude.js": "./js/gebaeude.js?v=__VERSION__",
+    "./js/info.js": "./js/info.js?v=__VERSION__"
   } }
   </script>
 </head>
@@ -20,26 +36,85 @@
   <main id="szene" aria-label="3D-Ansicht von Schneverdingen"></main>
   <div class="balken" aria-hidden="true"></div>
 
-  <header class="kopf">
-    <h1>Schneverdingen 3D</h1>
-    <nav aria-label="Ansichten">
-      <button type="button" data-ansicht="uebersicht">Übersicht</button>
-      <button type="button" data-ansicht="ort">Kirche</button>
-      <button type="button" data-ansicht="innenstadt">Innenstadt</button>
-      <button type="button" data-ansicht="strasse">Straße</button>
-      <label class="sr-only" for="orte">Ort auswählen</label>
-      <select id="orte"><option value="">Orte …</option></select>
-    </nav>
+  <header class="brand panel">
+    <div class="brand-row">
+      <div>
+        <p class="eyebrow">Heideblütenstadt · Heidekreis</p>
+        <h1>Schneverdingen 3D</h1>
+      </div>
+      <button id="layers-toggle" class="icon-btn only-mobile" aria-controls="layers" aria-expanded="false" title="Kartenebenen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Zm-7.6 9L2 13.2 12 18l10-4.8-2.4-1.2L12 15.6 4.4 12Zm0 4L2 17.2 12 22l10-4.8-2.4-1.2L12 19.6 4.4 16Z"/></svg>
+      </button>
+    </div>
+    <div class="search" role="search">
+      <label for="search-input" class="sr-only">Ort oder Adresse suchen</label>
+      <input id="search-input" type="search" autocomplete="off" spellcheck="false"
+             placeholder="Ort oder Adresse suchen, z. B. Rathaus"
+             role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+      <ul id="search-results" role="listbox" hidden></ul>
+    </div>
+    <div class="quick">
+      <button id="tour-start" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <span>Heide-Tour<span class="long"> starten</span></span>
+      </button>
+      <button type="button" class="btn" data-ansicht="uebersicht">Übersicht</button>
+      <button type="button" class="btn" data-ansicht="innenstadt">Innenstadt</button>
+      <button type="button" class="btn" data-ansicht="strasse">Straße</button>
+    </div>
+    <div class="daytime">
+      <label for="time-slider">Tageszeit</label>
+      <input id="time-slider" type="range" min="0" max="23.75" step="0.25" value="15.25">
+      <output id="time-label" for="time-slider">15:15</output>
+      <button id="time-now" class="btn btn-small" title="Echter Sonnenstand jetzt in Schneverdingen (der Regler zeigt einen Sommertag)">Jetzt</button>
+    </div>
   </header>
+
+  <aside id="layers" class="layers panel" aria-label="Kartenebenen">
+    <h2>Kartenebenen</h2>
+    <div id="layer-list" class="layer-list"></div>
+    <p id="hiking-status" class="hint" aria-live="polite"></p>
+  </aside>
+
+
+
+  <aside id="info" class="info panel" aria-live="polite" hidden>
+    <button id="info-close" class="icon-btn close" title="Schließen" aria-label="Info schließen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg>
+    </button>
+    <div id="info-body"></div>
+  </aside>
+
+  <section id="tour" class="tour panel" aria-label="Heide-Tour" hidden>
+    <div class="tour-head">
+      <p class="eyebrow"><span id="tour-kicker"></span> · <span id="tour-count"></span></p>
+      <h2 id="tour-title"></h2>
+    </div>
+    <p id="tour-text"></p>
+    <div class="tour-progress" aria-hidden="true"><span id="tour-bar"></span></div>
+    <div class="tour-controls">
+      <button id="tour-prev" class="btn">Zurück</button>
+      <button id="tour-play" class="btn">Pause</button>
+      <button id="tour-next" class="btn btn-primary">Weiter</button>
+      <button id="tour-stop" class="btn btn-quiet">Tour beenden</button>
+    </div>
+  </section>
+
+  <div class="leiste panel" role="group" aria-label="Kamera">
+    <button type="button" id="naeher" title="Näher" aria-label="Näher">+</button>
+    <button type="button" id="weiter" title="Weiter weg" aria-label="Weiter weg">−</button>
+    <button type="button" id="norden" title="Nach Norden ausrichten" aria-label="Nach Norden ausrichten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 7 13h10z"/><path d="M12 22 7 13h10z" opacity=".35"/></svg></button>
+    <button type="button" id="oben" title="Draufsicht ein/aus" aria-label="Draufsicht ein oder aus">2D</button>
+  </div>
 
   <p id="stand" role="status">Schneverdingen wird geladen …</p>
   <noscript><p id="stand">Für die 3D-Ansicht muss JavaScript eingeschaltet sein.</p></noscript>
 
   <footer class="fuss">
-    <span class="hilfe maus">Ziehen: verschieben · rechte Maustaste: drehen · Mausrad: Zoom</span>
-    <span class="hilfe finger">Ein Finger: verschieben · zwei Finger: drehen und Zoom</span>
-    <span class="quellen"><a href="../">Bisherige Karte</a> · Gebäude, Gelände, Luftbild: <a href="https://www.lgln.niedersachsen.de">LGLN</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet) · Straßen: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, <a href="https://openmaptiles.org">OpenMapTiles</a></span>
+    <span class="hilfe maus">Gebäude anklicken für Infos · Ziehen: verschieben · rechte Maustaste: drehen · Mausrad: Zoom</span>
+    <span class="hilfe finger">Haus antippen für Infos · ein Finger: verschieben · zwei Finger: drehen und Zoom</span>
+    <span class="quellen"><a href="../">Bisherige Karte</a> · Gebäude, Gelände, Luftbild: <a href="https://www.lgln.niedersachsen.de">LGLN</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet) · Straßen: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, <a href="https://openmaptiles.org">OpenMapTiles</a> · Suche: <a href="https://photon.komoot.io">Photon</a></span>
   </footer>
-  <script type="module" src="js/main.js?v=__VERSION__"></script>
+  <script type="module" src="./js/main.js?v=__VERSION__"></script>
 </body>
 </html>

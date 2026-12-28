@@ -5,8 +5,18 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-const V = new URL(import.meta.url).searchParams.get('v') || 'dev';
-const [{ Himmel }, { stoffe }, { Welt }] = await Promise.all(['himmel', 'stoffe', 'welt'].map((n) => import(`./${n}.js?v=${V}`)));
+import { reducedMotion } from '../../js/config.js';
+import { initSearch } from '../../js/search.js';
+import { initTour } from '../../js/tour.js';
+import { formatTime } from '../../js/sun.js';
+import { ort, grad } from './geo.js';
+import { Himmel } from './himmel.js';
+import { stoffe } from './stoffe.js';
+import { Welt, url } from './welt.js';
+import { Namen } from './namen.js';
+import { Ebenen } from './ebenen.js';
+import { initGebaeude } from './gebaeude.js';
+import { initInfo } from './info.js';
 
 const $ = (id) => document.getElementById(id);
 const frage = new URLSearchParams(location.search);
@@ -65,27 +75,20 @@ if (stufe.ao) {
   composer.addPass(new OutputPass());
 }
 
+let namen = null, ebenen = null, rand = 0;
+/** Bildmitte nach oben schieben, wenn unten ein Feld liegt (Tour). */
+function setzeRand(px) { rand = px; if (px) kamera.setViewOffset(innerWidth, innerHeight, 0, px / 2, innerWidth, innerHeight); else kamera.clearViewOffset(); schmutzig = 3; }
 let dpr = Math.min(devicePixelRatio, stufe.dpr);
 function groesse() {
   const w = innerWidth, h = innerHeight;
   kamera.aspect = w / h; kamera.fov = w < h ? 55 : 42; kamera.updateProjectionMatrix();
   renderer.setPixelRatio(dpr); renderer.setSize(w, h);
   if (composer) { composer.setPixelRatio(dpr); composer.setSize(w, h); }
+  namen?.groesse(w, h); setzeRand(rand);
   schmutzig = 3;
 }
 
 // ---------------------------------------------------------------- Ansichten
-/** Länge/Breite in Szenenkoordinaten (UTM 32, Mittelmeridian 9°). */
-function ort(lon, lat) {
-  const a = 6378137, f = 1 / 298.257222101, k0 = 0.9996, n = f / (2 - f), r = Math.PI / 180, e = Math.sqrt(f * (2 - f));
-  const p = lat * r, l = (lon - 9) * r, A = a / (1 + n) * (1 + n * n / 4 + n ** 4 / 64);
-  const t = Math.sinh(Math.atanh(Math.sin(p)) - e * Math.atanh(e * Math.sin(p)));
-  const x = Math.atan2(t, Math.cos(l)), y = Math.atanh(Math.sin(l) / Math.sqrt(1 + t * t));
-  const al = [n / 2 - 2 / 3 * n * n + 5 / 16 * n ** 3, 13 / 48 * n * n - 3 / 5 * n ** 3, 61 / 240 * n ** 3];
-  let X = x, Y = y;
-  al.forEach((c, i) => { const j = 2 * (i + 1); X += c * Math.sin(j * x) * Math.cosh(j * y); Y += c * Math.cos(j * x) * Math.sinh(j * y); });
-  return [500000 + k0 * A * Y - welt.idx.ursprung[0], welt.idx.ursprung[1] - k0 * A * X];
-}
 // Ziel (x, z), Entfernung, Blickrichtung (0 = nach Norden, 90 = nach Osten), Neigung über dem Horizont
 const ANSICHTEN = {
   uebersicht: { x: -60, z: 60, d: 1050, blick: 20, neigung: 30 },
@@ -100,22 +103,27 @@ function lage({ x, z, d, blick, neigung }) {
   von.y = Math.max(ziel.y + Math.sin(n) * d, welt.hoehe(von.x, von.z) + 2);
   return { ziel, von };
 }
-function fliege(a, sofort) {
-  const e = lage(a);
-  if (sofort || matchMedia('(prefers-reduced-motion: reduce)').matches) { steuer.target.copy(e.ziel); kamera.position.copy(e.von); flug = null; } else {
-    const weit = kamera.position.distanceTo(e.von);
-    flug = { a, z0: steuer.target.clone(), v0: kamera.position.clone(), t0: performance.now(), dauer: Math.min(4500, 1100 + weit * 0.9), bogen: Math.min(900, Math.max(0, weit - 500) * 0.25) };
-  }
+/** Aktuelle Ansicht in denselben Größen wie ANSICHTEN. */
+function ansicht() {
+  const v = kamera.position.clone().sub(steuer.target), d = v.length();
+  return { x: steuer.target.x, z: steuer.target.z, d, blick: (Math.atan2(-v.x, v.z) * 180 / Math.PI + 360) % 360, neigung: Math.asin(Math.min(1, v.y / d)) * 180 / Math.PI };
+}
+function fliege(a, { dauer, linear, fertig } = {}) {
+  const jetzt = ansicht(); a = { ...jetzt, ...a }; flug = null;
+  if (dauer === 0 || (reducedMotion && !linear)) { const e = lage(a); steuer.target.copy(e.ziel); kamera.position.copy(e.von); kamera.lookAt(e.ziel); schmutzig = 3; if (fertig) setTimeout(fertig, 0); return; }
+  const weit = Math.hypot(a.x - jetzt.x, a.z - jetzt.z);
+  flug = { von: jetzt, a, linear, fertig, dreh: ((a.blick - jetzt.blick + 540) % 360) - 180, t0: performance.now(), dauer: dauer || Math.min(5200, 1300 + weit * 0.9 + Math.abs(a.d - jetzt.d)), hoch: Math.max(0, Math.min(1500, weit * 0.6) - Math.max(a.d, jetzt.d)) };
   schmutzig = 3;
 }
+function brichAb() { const f = flug; flug = null; f?.fertig?.(); }
 
-const gelaendeZiel = new THREE.Vector3();
 function bewege(jetzt) {
   if (flug) {
-    const t = Math.min(1, (jetzt - flug.t0) / flug.dauer), s = t * t * t * (t * (t * 6 - 15) + 10), e = lage(flug.a);
-    steuer.target.lerpVectors(flug.z0, e.ziel, s); kamera.position.lerpVectors(flug.v0, e.von, s); kamera.position.y += Math.sin(Math.PI * s) * flug.bogen;
-    if (t === 1) flug = null;
-    kamera.lookAt(steuer.target);
+    const f = flug, t = Math.min(1, (jetzt - f.t0) / f.dauer), s = f.linear ? t : t * t * t * (t * (t * 6 - 15) + 10), m = (k) => f.von[k] + (f.a[k] - f.von[k]) * s;
+    // Entfernung im Verhältnis ändern, auf langen Strecken zwischendurch höher fliegen
+    const e = lage({ x: m('x'), z: m('z'), d: f.von.d * (f.a.d / f.von.d) ** s + Math.sin(Math.PI * s) * f.hoch, blick: f.von.blick + f.dreh * s, neigung: m('neigung') + Math.sin(Math.PI * s) * Math.min(20, f.hoch * 0.03) });
+    steuer.target.copy(e.ziel); kamera.position.copy(e.von); kamera.lookAt(e.ziel); kamera.updateMatrixWorld();
+    if (t === 1) brichAb();
     return true;
   }
   const vorher = kamera.matrixWorld.elements.slice();
@@ -138,8 +146,10 @@ function zeichne() {
   const boden = Math.max(1, kamera.position.y - welt.hoehe(kamera.position.x, kamera.position.z));
   kamera.near = THREE.MathUtils.clamp(Math.min(boden, d) * 0.12, 0.4, 60); kamera.updateProjectionMatrix();
   scene.fog.near = 1500 + d * 1.5; scene.fog.far = 14000 + d * 3;
+  if (ebenen) ebenen.k.value = 2 * Math.tan(kamera.fov * Math.PI / 360) / innerHeight;
   himmel.schatten(steuer.target, d, neuGeladen); neuGeladen = false;
   if (composer) { ao.enabled = !aoAus && d < 2600; composer.render(); } else renderer.render(scene, kamera);
+  namen?.zeichne(kamera, steuer.target);
 }
 let neuGeladen = false, aoAus = false;
 function schritt(jetzt) {
@@ -167,28 +177,116 @@ function schritt(jetzt) {
   }
 }
 
+// ---------------------------------------------------------------- Tageszeit
+function setzeZeit(stunde, datum) {
+  himmel.uhrzeit(stunde, datum); S.nachtLicht(himmel.nacht); welt.neu = true;
+  $('time-label').textContent = formatTime(stunde);
+  $('time-slider').value = stunde; $('time-now').setAttribute('aria-pressed', String(!!datum));
+}
+function initZeit() {
+  let steht = null;
+  $('time-slider').addEventListener('input', () => { if (steht === null) requestAnimationFrame(() => { setzeZeit(steht); steht = null; }); steht = +$('time-slider').value; });
+  $('time-now').addEventListener('click', () => {
+    const d = new Date(), t = Object.fromEntries(new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((p) => [p.type, p.value]));
+    setzeZeit(+t.hour + t.minute / 60, d);
+  });
+}
+
+// ---------------------------------------------------------------- Klicks: kurzer Tipp ohne Ziehen
+const klickHoerer = [];
+function initKlick(gebaeude, info, bearbeiten) {
+  const el = renderer.domElement; let start = null, nr = 0;
+  el.addEventListener('pointerdown', (e) => { start = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY, e.timeStamp] : null; });
+  el.addEventListener('pointerup', async (e) => {
+    if (!start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 7 || e.timeStamp - start[2] > 600) return;
+    const my = ++nr, o = !bearbeiten && namen.bei(e.clientX, e.clientY);
+    if (o) { info.zeige(o[3], o[4], o[0]); return; }
+    const f = await gebaeude.finde(e.clientX, e.clientY); if (my !== nr) return;
+    gebaeude.merkePick(f);
+    if (!f) { info.close(); return; }
+    if (bearbeiten) klickHoerer.forEach((h) => h({ point: { x: e.clientX, y: e.clientY } })); else info.show({ x: f.x, z: f.z, f });
+  });
+}
+
+/** Kartenbefehle, die js/tour.js und js/editor.js erwarten, auf die Szene übersetzt. */
+function kartenErsatz() {
+  const einmal = [], zieh = [];
+  const fertig = () => einmal.splice(0).forEach((h) => h());
+  const cam = (c) => {
+    const [x, z] = ort(...c.center);
+    return { x, z, d: THREE.MathUtils.clamp(1000 * 46960 / 2 ** c.zoom, 130, 2600), blick: c.bearing, neigung: 90 - Math.min(66, c.pitch) };
+  };
+  renderer.domElement.addEventListener('pointermove', (e) => { if (e.buttons) zieh.forEach((h) => h()); });
+  return {
+    flyTo(c) { setzeRand(c.padding?.bottom || 0); fliege(cam(c), { dauer: c.duration, fertig }); },
+    jumpTo(c) { setzeRand(c.padding?.bottom || 0); fliege(cam(c), { dauer: 0, fertig }); },
+    easeTo(c) { fliege({ blick: c.bearing }, { dauer: c.duration, linear: true }); },
+    once: (_, h) => einmal.push(h),
+    on: (was, h) => (was === 'click' ? klickHoerer : zieh).push(h),
+    stop: () => { flug = null; einmal.length = 0; },
+    setPadding: (p) => setzeRand(p.bottom),
+  };
+}
+
+// ---------------------------------------------------------------- Adresse zum Teilen: #blick=x,z,Entfernung,Richtung,Neigung
+let adresszeile = '';
+function merkeBlick() {
+  if (flug) return;
+  const a = ansicht(), h = `#blick=${Math.round(a.x)},${Math.round(a.z)},${Math.round(a.d)},${Math.round(a.blick)},${Math.round(a.neigung)}`;
+  if (h !== adresszeile) { adresszeile = h; history.replaceState(null, '', h); }
+}
+function ausAdresse() {
+  const p = ((/blick=([-\d.,]+)/.exec(location.hash) || [])[1] || frage.get('blick') || '').split(',').map(Number);
+  return p.length === 5 && p.every(Number.isFinite) ? { x: p[0], z: p[1], d: Math.max(14, p[2]), blick: p[3], neigung: p[4] } : null;
+}
+
 try {
   melde('Schneverdingen wird geladen …');
-  await welt.start();
+  const json = async (n) => (await fetch(url(n))).json();
+  const [, orte, stationen, daten] = await Promise.all([welt.start(), json('../places.json'), json('../tour.json'), json('karte.json')]);
+  const neuZeichnen = () => { welt.neu = true; schmutzig = Math.max(schmutzig, 2); };
+  const bearbeiten = frage.has('bearbeiten');
   himmel.schattenGroesse(stufe.schatten);
-  himmel.uhrzeit(+frage.get('zeit') || 15.3);
-  S.u.nacht.value = himmel.nacht;
+  setzeZeit(+frage.get('zeit') || 15.25);
+  namen = new Namen($('szene'), welt, daten);
+  document.fonts?.ready.then(() => { namen.breite.clear(); neuZeichnen(); });
+  const gebaeude = initGebaeude({ welt, stoffe: S, kamera, leinwand: renderer.domElement, url, scene, neuZeichnen });
+  await gebaeude.ready;
   groesse();
-  const p = (frage.get('blick') || '').split(',').map(Number);
-  fliege(p.length === 5 && p.every(Number.isFinite) ? { x: p[0], z: p[1], d: p[2], blick: p[3], neigung: p[4] } : ANSICHTEN.ort, true);
+  fliege(ausAdresse() || ANSICHTEN.ort, { dauer: 0 });
+
+  const mobil = () => matchMedia('(max-width: 760px)').matches;
+  const zeigeEbenen = (an) => { $('layers').classList.toggle('open', an); $('layers-toggle').setAttribute('aria-expanded', String(an)); };
+  const info = initInfo({ feld: $('info'), inhalt: $('info-body'), zu: $('info-close'), gebaeude, daten, fliege, beiOeffnen: () => { if (mobil()) zeigeEbenen(false); } });
+  $('layers-toggle').addEventListener('click', () => { const an = !$('layers').classList.contains('open'); if (an) info.close(); zeigeEbenen(an); });
+  ebenen = new Ebenen({ scene, welt, stoffe: S, namen, daten, url, neuZeichnen });
+  ebenen.panel($('layer-list'), $('hiking-status'));
+  initZeit();
+  initKlick(gebaeude, info, bearbeiten);
+  const karte = kartenErsatz();
+
+  initSearch({ input: $('search-input'), list: $('search-results'), places: orte, onSelect: (r) => {
+    const [x, z] = ort(...r.lngLat), g = welt.grenzen; let d = THREE.MathUtils.clamp(170 * 2 ** (18 - (r.zoom || 17.5)), 170, 1500);
+    if (r.extent && !['Adresse', 'Gebäude'].includes(r.kind)) { const a = ort(r.extent[0], r.extent[1]), b = ort(r.extent[2], r.extent[3]); d = THREE.MathUtils.clamp(Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.1, 170, 1800); }
+    fliege({ x: THREE.MathUtils.clamp(x, g.x0, g.x1), z: THREE.MathUtils.clamp(z, g.z0, g.z1), d, neigung: 32 });
+    info.zeige(x, z, r.name);
+  } });
+  initTour({ map: karte, stops: stationen, el: $('tour'), startBtn: $('tour-start'),
+    onStart: () => { document.body.classList.add('touring'); info.close(); zeigeEbenen(false); }, onEnd: () => document.body.classList.remove('touring') });
+  if (bearbeiten) import('../../js/editor.js').then(({ initEditor }) => initEditor({ map: karte, buildings: gebaeude })).catch((e) => console.error('Bearbeitungsmodus nicht geladen', e));
+
+  document.querySelectorAll('[data-ansicht]').forEach((b) => b.addEventListener('click', () => { info.close(); fliege(ANSICHTEN[b.dataset.ansicht]); }));
+  $('naeher').addEventListener('click', () => fliege({ d: Math.max(20, ansicht().d / 1.7) }, { dauer: 450 }));
+  $('weiter').addEventListener('click', () => fliege({ d: Math.min(8000, ansicht().d * 1.7) }, { dauer: 450 }));
+  $('norden').addEventListener('click', () => fliege({ blick: 0 }, { dauer: 700 }));
+  $('oben').addEventListener('click', () => { const a = ansicht(); fliege({ neigung: a.neigung > 75 ? 32 : 88, d: Math.max(a.d, 120) }, { dauer: 900 }); });
   addEventListener('resize', groesse);
+  addEventListener('hashchange', () => { if (location.hash !== adresszeile) { const a = ausAdresse(); if (a) fliege(a); } });
+  setInterval(merkeBlick, 1000);
   for (const e of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(e, () => { flug = null; document.body.classList.add('bewegt'); }, { passive: true });
   renderer.domElement.addEventListener('webglcontextlost', () => melde('Die Grafik wurde unterbrochen. Bitte die Seite neu laden.'));
-  document.querySelectorAll('[data-ansicht]').forEach((b) => b.addEventListener('click', () => fliege(ANSICHTEN[b.dataset.ansicht])));
-  const orte = await (await fetch(`../data/places.json?v=${V}`)).json(), wahl = $('orte');
-  for (const [i, o] of orte.entries()) {
-    const [x, z] = ort(o.lon, o.lat), g = welt.grenzen;
-    if (x < g.x0 || x > g.x1 || z < g.z0 || z > g.z1) continue;
-    wahl.append(new Option(o.name, i));
-  }
-  wahl.addEventListener('change', () => { const o = orte[wahl.value]; if (!o) return; const [x, z] = ort(o.lon, o.lat); fliege({ x, z, d: THREE.MathUtils.clamp(260 * 2 ** (17.5 - o.zoom), 150, 1400), blick: 15, neigung: 28 }); });
   requestAnimationFrame(schritt);
-  window.stadt = { welt, kamera, steuer, renderer, himmel, scene, fliege, ort, stufe, stand: () => ({ offen: welt.offen, laden: welt.laden, kacheln: welt.kacheln.size, info: renderer.info.render, dpr, aoAus }) };
+  window.stadt = { welt, kamera, steuer, renderer, himmel, scene, fliege, ansicht, ort, grad, stufe, gebaeude, namen, setzeZeit, stand: () => ({ offen: welt.offen, laden: welt.laden, kacheln: welt.kacheln.size, dpr, aoAus }) };
 } catch (e) {
   console.error(e);
   melde('Die Stadt konnte nicht geladen werden. Bitte prüfe die Verbindung und lade die Seite neu.');

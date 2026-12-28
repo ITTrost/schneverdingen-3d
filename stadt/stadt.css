@@ -1,34 +1,19 @@
-/* Vollbild-Szene, darüber links oben Titel und Ansichten, unten Hinweise und Quellen. */
-:root {
-  --heide: #8d3f8a; --ink: #1f2421; --muted: #565c56; --surface: rgba(252, 250, 246, 0.93); --line: rgba(46, 74, 59, 0.18);
-  --display: "Bitter", Georgia, serif; --ui: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --heide: #d08ccc; --ink: #eef0ea; --muted: #b1b6ae; --surface: rgba(28, 32, 29, 0.92); --line: rgba(220, 230, 220, 0.16); color-scheme: dark; }
-}
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-html, body { height: 100%; margin: 0; }
-body { font: 15px/1.45 var(--ui); color: var(--ink); background: #b9cbd9; overflow: hidden; }
+/* Ergänzung zu ../css/style.css: Vollbild-Szene, Kamera-Leiste, Fußzeile. */
+body { background: #b9cbd9; }
 #szene { position: fixed; inset: 0; }
-#szene canvas { display: block; touch-action: none; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#szene canvas { display: block; touch-action: none; outline-offset: -3px; }
+#szene .namen { position: absolute; inset: 0; pointer-events: none; }
 
-.kopf { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); max-width: calc(100vw - 24px);
-  background: var(--surface); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(31, 36, 33, 0.2); }
-h1 { font: 700 20px/1.2 var(--display); margin: 0 0 8px; }
-nav { display: flex; flex-wrap: wrap; gap: 6px; }
-button, select { font: 600 14px/1 var(--ui); color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 0 11px; height: 36px; cursor: pointer; }
-select { max-width: 150px; }
-option { background: Canvas; color: CanvasText; }
-button:hover, select:hover { border-color: var(--heide); color: var(--heide); }
-button:active { background: var(--line); }
-:focus-visible { outline: 2px solid var(--heide); outline-offset: 2px; }
+.leiste { top: calc(16px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); display: grid; overflow: hidden; border-radius: 10px; }
+.leiste button { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: 700 17px/1 var(--font-ui); cursor: pointer; }
+.leiste button:last-child { border: 0; font-size: 13px; }
+.leiste button:hover { background: var(--heide-soft); }
+.leiste svg { width: 18px; height: 18px; fill: currentColor; }
+.daytime .btn { white-space: nowrap; }
 
 #stand { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; max-width: min(420px, 88vw); text-align: center;
   background: var(--surface); padding: 12px 18px; border-radius: 10px; }
-.balken { position: fixed; inset: 0 0 auto; height: 3px; overflow: hidden; opacity: 0; transition: opacity 0.4s; z-index: 2; }
+.balken { position: fixed; inset: 0 0 auto; height: 3px; overflow: hidden; opacity: 0; transition: opacity 0.4s; z-index: 6; }
 .laedt .balken { opacity: 1; }
 .balken::after { content: ""; display: block; width: 35%; height: 100%; background: var(--heide); animation: lauf 1.5s ease-in-out infinite; }
 @keyframes lauf { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
@@ -38,13 +23,21 @@ button:active { background: var(--line); }
   font-size: 12px; color: var(--muted); background: var(--surface); }
 .fuss a { color: inherit; }
 .finger { display: none; }
-@media (pointer: coarse) { .maus { display: none; } .finger { display: inline; } button, select { height: 42px; } }
-@media (max-width: 640px) {
-  .kopf { left: 8px; right: 8px; max-width: none; padding: 8px 10px; }
-  h1 { font-size: 16px; margin-bottom: 6px; }
-  nav { flex-wrap: nowrap; gap: 4px; }
-  button, select { flex: 1 1 auto; min-width: 0; padding: 0 5px; font-size: 13px; }
-  select { max-width: 74px; }
+@media (pointer: coarse) { .maus { display: none; } .finger { display: inline; } }
+@media (max-width: 760px) {
+  .leiste { top: calc(10px + env(safe-area-inset-top)); right: 8px; }
+  .leiste button { width: 40px; height: 40px; }
+  .brand { top: calc(10px + env(safe-area-inset-top)); }
+  .brand .eyebrow { display: none; }
+  .quick { overflow-x: auto; scrollbar-width: none; }
   .fuss { font-size: 11px; line-height: 1.35; }
   .bewegt .hilfe { display: none; }
+  .info, .layers, .tour, .editor { bottom: calc(58px + env(safe-area-inset-bottom)); }
 }
+@media (min-width: 761px) { .info, .tour, .editor { bottom: calc(54px + env(safe-area-inset-bottom)); } .info { max-height: calc(100% - 350px); } }
+/* Ebenen auch am Rechner erst auf Knopfdruck */
+.only-mobile { display: inline-grid; }
+.layers { display: none; }
+.layers.open { display: block; }
+.layer { padding: 5px 4px; }
+#layers-toggle[aria-expanded="true"] { background: var(--heide-soft); border-color: var(--heide); }
