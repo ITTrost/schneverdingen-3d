@@ -237,6 +237,9 @@ function merkeBlick() {
   if (h !== adresszeile) { adresszeile = h; history.replaceState(null, '', h); }
 }
 function ausAdresse() {
+  // Links der bisherigen Karte: #karte=zoom/breite/länge/drehung/neigung
+  const k = ((/karte=([-\d./]+)/.exec(location.hash) || [])[1] || '').split('/').map(Number);
+  if (k.length >= 3 && k.every(Number.isFinite)) { const [x, z] = ort(k[2], k[1]); return { x, z, d: THREE.MathUtils.clamp(1000 * 46960 / 2 ** k[0], 60, 8000), blick: k[3] || 0, neigung: 90 - Math.min(75, k[4] || 0) }; }
   const p = ((/blick=([-\d.,]+)/.exec(location.hash) || [])[1] || frage.get('blick') || '').split(',').map(Number);
   return p.length === 5 && p.every(Number.isFinite) ? { x: p[0], z: p[1], d: Math.max(14, p[2]), blick: p[3], neigung: p[4] } : null;
 }

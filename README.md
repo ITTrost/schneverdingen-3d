@@ -2,23 +2,9 @@
 
 Interaktive 3D-Karte von Schneverdingen in der Lüneburger Heide. Sie läuft komplett im Browser, ohne Server, ohne API-Schlüssel und ohne Build-Schritt.
 
-**Funktionen**
+## Stadtansicht (Startseite, `index.html` und `stadt/`)
 
-- **Auf Schneverdingen begrenzt:** Die Karte zeigt das Gemeindegebiet und etwa 2 km darum herum. Weiter lässt sie sich nicht verschieben oder herauszoomen. Alles außerhalb der Gemeindegrenze ist blass überdeckt. Die Grenzen dafür stehen in `js/main.js` (`minZoom`, `maxBounds`).
-- **3D-Stadtmodell:** alle rund 24.700 Gebäude der Gemeinde aus dem amtlichen LoD2-Gebäudemodell des LGLN, mit echten Dachformen (Sattel-, Walm-, Krüppelwalmdach …). Die Dächer tragen das echte Luftbild (DOP20 des LGLN), man sieht also Ziegelfarbe, Solaranlagen und Flachdächer wie in Wirklichkeit. Die Fassaden richten sich nach der amtlichen Gebäudefunktion: Wohnhäuser in Klinker oder Putz mit Fenstern, Höfe mit Fachwerk, Ställe und Scheunen mit Holz oder Klinker, Hallen mit Blechverkleidung und Lichtband, Kirchen in Backstein
-- **Gelände:** echtes Relief aus dem amtlichen Geländemodell DGM1 des LGLN, 4-fach überhöht, damit die flachen Heide-Hügel (29–157 m ü. NN) sichtbar werden. Dazu eine kräftige Reliefschattierung (Ebene „Relief“). Gebäude und Bäume stehen auf dem Gelände
-- **Tageszeit:** Schieberegler mit dem echten Sonnenstand für Schneverdingen. Abends wird das Licht golden, nachts leuchten Fenster und Straßen. „Jetzt“ springt zur aktuellen Uhrzeit
-- **Bäume:** Wälder, Parks, Gärten und Heideflächen werden mit Kiefern und Laubbäumen bepflanzt, berechnet aus den Kartendaten
-- **Suche:** bekannte Orte (Rathaus, Heidegarten, Pietzmoor …) und jede Adresse in der Gemeinde
-- **Gebäude-Info:** Klick auf ein Gebäude zeigt Adresse, Gebäudefunktion, Dachform und Höhe (aus den LGLN-Daten), die Entfernung zu Rathaus und Bahnhof sowie Haltestellen, Cafés, Geschäfte usw. im Umkreis von 300 m
-- **Kartenebenen:** Luftbild (LGLN), 3D-Gebäude, Heideflächen, Wald, Gewässer & Moore, Naturschutzgebiete, Straßen nach Typ, Bahn & Bus, Wanderwege, Gemeindegrenze
-- **Heide-Tour:** Rundflug über 9 Stationen von der Stadtmitte über Höpen, Osterheide und Pietzmoor zum Bahnhof
-
-Die Position steht in der Adresszeile (`#karte=zoom/lat/lon/drehung/neigung`). So lässt sich jede Ansicht als Link teilen.
-
-## Neue Stadtansicht (`stadt/`, im Aufbau)
-
-Unter `…/stadt/` entsteht die Nachfolgerin der Karte: eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, Putz, Dachpfannen, Fenster, Türen, Schaufenster, Straßen mit Gehwegen und Bäume werden als echte Formen gezeichnet, nicht als Foto. Suche, Heide-Tour, Tageszeit, Kartenebenen, Gebäude-Info und Bearbeitungsmodus (`…/stadt/?bearbeiten`) sind übertragen. Die Ansicht steht in der Adresszeile (`#blick=x,z,Entfernung,Richtung,Neigung`) und lässt sich als Link teilen.
+Die Startseite ist eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, Putz, Dachpfannen, Fenster, Türen, Schaufenster, Straßen mit Gehwegen und Bäume werden als echte Formen gezeichnet, nicht als Foto. Suche, Heide-Tour, Tageszeit, Kartenebenen, Gebäude-Info und Bearbeitungsmodus (`?bearbeiten`) sind eingebaut. Die Ansicht steht in der Adresszeile (`#blick=x,z,Entfernung,Richtung,Neigung`) und lässt sich als Link teilen. Links mit `#karte=…` und Adressen unter `…/stadt/` führen weiter an dieselbe Stelle.
 
 | Datei | Inhalt |
 |---|---|
@@ -34,6 +20,24 @@ Unter `…/stadt/` entsteht die Nachfolgerin der Karte: eine eigenständige 3D-S
 | `data/stadt/` | Kacheln aus `tools/stadt_daten.py`, Namen, Linien und Flächen aus `tools/stadt_karte.py`; Rohdaten lädt `tools/stadt_laden.py` |
 
 `tools/stadt_daten.py` braucht LoD2, Luftbild (DOP20), Oberflächenmodell (DOM1) und OpenFreeMap-Kacheln als Rohdaten; der Aufbau des Arbeitsordners steht im Kopf der Datei. Fenster, Türen und Wandfarben sind nach Regeln erzeugt, nicht vermessen. Die Bäume kommen aus dem Oberflächenmodell: Lage, Höhe und Farbe sind echt, die Kronenform nicht. Das Gelände ist hier 2-fach überhöht.
+
+## Bisherige Karte (`karte/`)
+
+Die erste Fassung auf Basis von MapLibre bleibt unter `…/karte/` erreichbar.
+
+**Funktionen**
+
+- **Auf Schneverdingen begrenzt:** Die Karte zeigt das Gemeindegebiet und etwa 2 km darum herum. Weiter lässt sie sich nicht verschieben oder herauszoomen. Alles außerhalb der Gemeindegrenze ist blass überdeckt. Die Grenzen dafür stehen in `js/main.js` (`minZoom`, `maxBounds`).
+- **3D-Stadtmodell:** alle rund 24.700 Gebäude der Gemeinde aus dem amtlichen LoD2-Gebäudemodell des LGLN, mit echten Dachformen (Sattel-, Walm-, Krüppelwalmdach …). Die Dächer tragen das echte Luftbild (DOP20 des LGLN), man sieht also Ziegelfarbe, Solaranlagen und Flachdächer wie in Wirklichkeit. Die Fassaden richten sich nach der amtlichen Gebäudefunktion: Wohnhäuser in Klinker oder Putz mit Fenstern, Höfe mit Fachwerk, Ställe und Scheunen mit Holz oder Klinker, Hallen mit Blechverkleidung und Lichtband, Kirchen in Backstein
+- **Gelände:** echtes Relief aus dem amtlichen Geländemodell DGM1 des LGLN, 4-fach überhöht, damit die flachen Heide-Hügel (29–157 m ü. NN) sichtbar werden. Dazu eine kräftige Reliefschattierung (Ebene „Relief“). Gebäude und Bäume stehen auf dem Gelände
+- **Tageszeit:** Schieberegler mit dem echten Sonnenstand für Schneverdingen. Abends wird das Licht golden, nachts leuchten Fenster und Straßen. „Jetzt“ springt zur aktuellen Uhrzeit
+- **Bäume:** Wälder, Parks, Gärten und Heideflächen werden mit Kiefern und Laubbäumen bepflanzt, berechnet aus den Kartendaten
+- **Suche:** bekannte Orte (Rathaus, Heidegarten, Pietzmoor …) und jede Adresse in der Gemeinde
+- **Gebäude-Info:** Klick auf ein Gebäude zeigt Adresse, Gebäudefunktion, Dachform und Höhe (aus den LGLN-Daten), die Entfernung zu Rathaus und Bahnhof sowie Haltestellen, Cafés, Geschäfte usw. im Umkreis von 300 m
+- **Kartenebenen:** Luftbild (LGLN), 3D-Gebäude, Heideflächen, Wald, Gewässer & Moore, Naturschutzgebiete, Straßen nach Typ, Bahn & Bus, Wanderwege, Gemeindegrenze
+- **Heide-Tour:** Rundflug über 9 Stationen von der Stadtmitte über Höpen, Osterheide und Pietzmoor zum Bahnhof
+
+Die Position steht in der Adresszeile (`#karte=zoom/lat/lon/drehung/neigung`). So lässt sich jede Ansicht als Link teilen.
 
 ## Lokal starten
 

@@ -4,15 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Schneverdingen 3D</title>
-  <meta name="description" content="Interaktive 3D-Karte von Schneverdingen in der Lüneburger Heide: Orte suchen, Gebäude erkunden, Kartenebenen einblenden und einen Rundflug durch die Heide machen.">
+  <meta name="description" content="Schneverdingen als 3D-Szene: Orte suchen, Gebäude ansehen, Kartenebenen einblenden und einen Rundflug durch die Heide machen.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css?v=__VERSION__">
   <link rel="stylesheet" href="css/style.css?v=__VERSION__">
+  <link rel="stylesheet" href="css/stadt.css?v=__VERSION__">
+  <!-- Alle Dateien tragen die Version, damit Browser nie alte und neue Dateien mischen -->
+  <script type="importmap">
+  { "imports": {
+    "three": "./vendor/three-180/three.module.min.js",
+    "three/addons/": "./vendor/three-180/addons/",
+    "./js/config.js": "./js/config.js?v=__VERSION__",
+    "./js/search.js": "./js/search.js?v=__VERSION__",
+    "./js/tour.js": "./js/tour.js?v=__VERSION__",
+    "./js/editor.js": "./js/editor.js?v=__VERSION__",
+    "./js/sun.js": "./js/sun.js?v=__VERSION__",
+    "./stadt/js/main.js": "./stadt/js/main.js?v=__VERSION__",
+    "./stadt/js/geo.js": "./stadt/js/geo.js?v=__VERSION__",
+    "./stadt/js/himmel.js": "./stadt/js/himmel.js?v=__VERSION__",
+    "./stadt/js/stoffe.js": "./stadt/js/stoffe.js?v=__VERSION__",
+    "./stadt/js/welt.js": "./stadt/js/welt.js?v=__VERSION__",
+    "./stadt/js/namen.js": "./stadt/js/namen.js?v=__VERSION__",
+    "./stadt/js/ebenen.js": "./stadt/js/ebenen.js?v=__VERSION__",
+    "./stadt/js/gebaeude.js": "./stadt/js/gebaeude.js?v=__VERSION__",
+    "./stadt/js/info.js": "./stadt/js/info.js?v=__VERSION__",
+    "./stadt/js/heide.js": "./stadt/js/heide.js?v=__VERSION__",
+    "./stadt/js/wahrzeichen.js": "./stadt/js/wahrzeichen.js?v=__VERSION__"
+  } }
+  </script>
 </head>
-<body>
-  <div id="map" aria-label="3D-Karte von Schneverdingen"></div>
+<body class="laedt">
+  <main id="szene" aria-label="3D-Ansicht von Schneverdingen"></main>
+  <div class="balken" aria-hidden="true"></div>
 
   <header class="brand panel">
     <div class="brand-row">
@@ -36,14 +60,16 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
         <span>Heide-Tour<span class="long"> starten</span></span>
       </button>
-      <button id="home-btn" class="btn"><span><span class="long">Zur </span>Stadtmitte</span></button>
-      <button id="pitch-btn" class="btn" title="Draufsicht">2D</button>
+      <button type="button" class="btn" data-ansicht="uebersicht">Übersicht</button>
+      <button type="button" class="btn" data-ansicht="innenstadt">Innenstadt</button>
+      <button type="button" class="btn" data-ansicht="strasse">Straße</button>
+      <button type="button" class="btn" data-ansicht="heide">Heide</button>
     </div>
     <div class="daytime">
       <label for="time-slider">Tageszeit</label>
-      <input id="time-slider" type="range" min="0" max="23.75" step="0.25" value="12">
-      <output id="time-label" for="time-slider">12:00</output>
-      <button id="time-now" class="btn btn-small" title="Aktuelle Uhrzeit in Schneverdingen">Jetzt</button>
+      <input id="time-slider" type="range" min="0" max="23.75" step="0.25" value="15.25">
+      <output id="time-label" for="time-slider">15:15</output>
+      <button id="time-now" class="btn btn-small" title="Echter Sonnenstand jetzt in Schneverdingen (der Regler zeigt einen Sommertag)">Jetzt</button>
     </div>
   </header>
 
@@ -52,6 +78,8 @@
     <div id="layer-list" class="layer-list"></div>
     <p id="hiking-status" class="hint" aria-live="polite"></p>
   </aside>
+
+
 
   <aside id="info" class="info panel" aria-live="polite" hidden>
     <button id="info-close" class="icon-btn close" title="Schließen" aria-label="Info schließen">
@@ -75,37 +103,21 @@
     </div>
   </section>
 
-  <p id="load-status" class="load-status" role="status" hidden>Gebäude werden geladen …</p>
-  <p id="load-error" class="load-status" role="alert" hidden>Die Karte konnte nicht vollständig geladen werden. Bitte die Seite neu laden.</p>
+  <div class="leiste panel" role="group" aria-label="Kamera">
+    <button type="button" id="naeher" title="Näher" aria-label="Näher">+</button>
+    <button type="button" id="weiter" title="Weiter weg" aria-label="Weiter weg">−</button>
+    <button type="button" id="norden" title="Nach Norden ausrichten" aria-label="Nach Norden ausrichten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 7 13h10z"/><path d="M12 22 7 13h10z" opacity=".35"/></svg></button>
+    <button type="button" id="oben" title="Draufsicht ein/aus" aria-label="Draufsicht ein oder aus">2D</button>
+  </div>
 
-  <noscript><p class="noscript">Für die 3D-Karte wird JavaScript benötigt.</p></noscript>
+  <p id="stand" role="status">Schneverdingen wird geladen …</p>
+  <noscript><p id="stand">Für die 3D-Ansicht muss JavaScript eingeschaltet sein.</p></noscript>
 
-  <!-- Alle Dateien tragen die Version (beim Deploy der Commit), damit Browser und CDN nie alte und neue Dateien mischen -->
-  <script type="importmap">
-  {
-    "imports": {
-      "./js/main.js": "./js/main.js?v=__VERSION__",
-      "./js/config.js": "./js/config.js?v=__VERSION__",
-      "./js/layers.js": "./js/layers.js?v=__VERSION__",
-      "./js/search.js": "./js/search.js?v=__VERSION__",
-      "./js/info.js": "./js/info.js?v=__VERSION__",
-      "./js/tour.js": "./js/tour.js?v=__VERSION__",
-      "./js/buildings.js": "./js/buildings.js?v=__VERSION__",
-      "./js/daytime.js": "./js/daytime.js?v=__VERSION__",
-      "./js/sun.js": "./js/sun.js?v=__VERSION__",
-      "./js/editor.js": "./js/editor.js?v=__VERSION__",
-      "./js/trees.js": "./js/trees.js?v=__VERSION__",
-      "./vendor/three/three.module.min.js": "./vendor/three/three.module.min.js?v=__VERSION__"
-    }
-  }
-  </script>
-  <script src="vendor/maplibre-gl/maplibre-gl.js?v=__VERSION__"></script>
-  <script type="module" src="./js/main.js?v=__VERSION__"></script>
-  <script>
-    // Falls ein Modul nicht lädt (z. B. Netzwerkfehler), einen Hinweis zeigen statt eines toten Menüs
-    window.addEventListener('error', (e) => {
-      if (e.target && e.target.tagName === 'SCRIPT') document.getElementById('load-error').hidden = false;
-    }, true);
-  </script>
+  <footer class="fuss">
+    <span class="hilfe maus">Gebäude anklicken für Infos · Ziehen: verschieben · rechte Maustaste: drehen · Mausrad: Zoom</span>
+    <span class="hilfe finger">Haus antippen für Infos · ein Finger: verschieben · zwei Finger: drehen und Zoom</span>
+    <span class="quellen"><a href="karte/">Bisherige Karte</a> · Gebäude, Gelände, Luftbild: <a href="https://www.lgln.niedersachsen.de">LGLN</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet) · Straßen: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, <a href="https://openmaptiles.org">OpenMapTiles</a> · Suche: <a href="https://photon.komoot.io">Photon</a></span>
+  </footer>
+  <script type="module" src="./stadt/js/main.js?v=__VERSION__"></script>
 </body>
 </html>

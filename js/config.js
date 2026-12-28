@@ -2,7 +2,9 @@
 
 // Version aus der eigenen Adresse (?v=… aus der Import-Map in index.html); hängt an alle Datendateien
 export const VERSION = new URL(import.meta.url).searchParams.get('v') || 'dev';
-export const v = (url) => `${url}${url.includes('?') ? '&' : '?'}v=${VERSION}`;
+/** Daten liegen neben js/, egal in welchem Ordner die Seite selbst steht. */
+const WURZEL = new URL('../', import.meta.url).href;
+export const v = (url) => `${/^https?:/.test(url) ? '' : WURZEL}${url}${url.includes('?') ? '&' : '?'}v=${VERSION}`;
 
 export const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 

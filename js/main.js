@@ -67,7 +67,7 @@ function addTerrain() {
   // Gelände aus dem DGM1 des LGLN (tools/build_dem.py), leicht überhöht, damit die Heide-Hügel sichtbar werden
   const dem = {
     type: 'raster-dem',
-    tiles: [v(new URL('data/dem/{z}/{x}/{y}.png', window.location.href).href.replace(/%7B/g, '{').replace(/%7D/g, '}'))],
+    tiles: [v('data/dem/{z}/{x}/{y}.png')],
     encoding: 'mapbox', tileSize: 256, minzoom: 10, maxzoom: 13, bounds: [9.58, 53.0, 9.99, 53.25],
     attribution: 'Gelände: © GeoBasis-DE/LGLN (CC BY 4.0)',
   };
