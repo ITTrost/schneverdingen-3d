@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Schneverdingen 3D: neue Stadtansicht</title>
+  <meta name="description" content="Schneverdingen als begehbare 3D-Szene mit Häusern, Straßen, Bäumen und Gelände.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="stadt.css?v=__VERSION__">
+  <script type="importmap">
+  { "imports": {
+    "three": "../vendor/three-180/three.module.min.js",
+    "three/addons/": "../vendor/three-180/addons/"
+  } }
+  </script>
+</head>
+<body class="laedt">
+  <main id="szene" aria-label="3D-Ansicht von Schneverdingen"></main>
+  <div class="balken" aria-hidden="true"></div>
+
+  <header class="kopf">
+    <h1>Schneverdingen 3D</h1>
+    <nav aria-label="Ansichten">
+      <button type="button" data-ansicht="uebersicht">Übersicht</button>
+      <button type="button" data-ansicht="ort">Kirche</button>
+      <button type="button" data-ansicht="innenstadt">Innenstadt</button>
+      <button type="button" data-ansicht="strasse">Straße</button>
+      <label class="sr-only" for="orte">Ort auswählen</label>
+      <select id="orte"><option value="">Orte …</option></select>
+    </nav>
+  </header>
+
+  <p id="stand" role="status">Schneverdingen wird geladen …</p>
+  <noscript><p id="stand">Für die 3D-Ansicht muss JavaScript eingeschaltet sein.</p></noscript>
+
+  <footer class="fuss">
+    <span class="hilfe maus">Ziehen: verschieben · rechte Maustaste: drehen · Mausrad: Zoom</span>
+    <span class="hilfe finger">Ein Finger: verschieben · zwei Finger: drehen und Zoom</span>
+    <span class="quellen"><a href="../">Bisherige Karte</a> · Gebäude, Gelände, Luftbild: <a href="https://www.lgln.niedersachsen.de">LGLN</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet) · Straßen: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, <a href="https://openmaptiles.org">OpenMapTiles</a></span>
+  </footer>
+  <script type="module" src="js/main.js?v=__VERSION__"></script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+// Materialien: Hauswände und Dächer, Boden, Wege, Fenster, Bäume.
+// Die Kacheldaten sind ganzzahlig gepackt; die Shader rechnen sie in Meter um.
+import * as THREE from 'three';
+
+let saat = 7;
+const zufall = () => (saat = (saat * 16807) % 2147483647) / 2147483647;
+const N = 512;
+
+function leinwand(n, f) {
+  const c = document.createElement('canvas');
+  c.width = c.height = n;
+  f(c.getContext('2d', { willReadFrequently: true }), n);
+  return c.getContext('2d').getImageData(0, 0, n, n).data;
+}
+const grau = (v) => `rgb(${v},${v},${v})`;
+
+// Je Wandstoff ein Bild für die Farbe und eines für die Höhe (Relief)
+const BILDER = [
+  (g, n, h) => { // Klinker, Kachel 1 m
+    g.fillStyle = h ? grau(60) : '#cfc8bd'; g.fillRect(0, 0, n, n);
+    const H = n / 13, W = n / 4;
+    for (let y = 0; y < 13; y++) for (let x = -1; x < 5; x++) { const v = h ? 215 + zufall() * 40 : 185 + zufall() * 70; g.fillStyle = grau(v); g.fillRect(x * W + (y % 2) * W / 2 + 3, y * H + 3, W - 6, H - 6); }
+  },
+  (g, n) => { const d = g.createImageData(n, n); for (let i = 0; i < n * n; i++) { const v = 230 + zufall() * 25; d.data.set([v, v, v, 255], i * 4); } g.putImageData(d, 0, 0); }, // Putz
+  (g, n, h) => { // Dachpfannen
+    const k = 8, s = n / k;
+    for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) {
+      const t = h ? 0 : zufall() * 34 - 17;
+      for (let i = 0; i < s; i++) { const a = Math.sin(i / s * Math.PI); g.fillStyle = grau((h ? 70 + 170 * a : 176 + 58 * a) + t); g.fillRect(x * s + i, y * s, 1, s); }
+      g.fillStyle = h ? grau(30) : 'rgba(0,0,0,.38)'; g.fillRect(x * s, y * s + s - 6, s, 6);
+    }
+  },
+  (g, n) => { g.fillStyle = grau(235); g.fillRect(0, 0, n, n); for (let i = 0; i < 9000; i++) { g.fillStyle = grau(205 + zufall() * 50); g.fillRect(zufall() * n, zufall() * n, 3, 3); } }, // glatt / Kies
+  (g, n, h) => { // Holzschalung
+    for (let x = 0; x < 8; x++) { const v = h ? 220 : 185 + zufall() * 60; g.fillStyle = grau(v); g.fillRect(x * n / 8, 0, n / 8, n); g.fillStyle = grau(h ? 40 : 90); g.fillRect(x * n / 8, 0, 5, n); for (let i = 0; i < 12; i++) { g.fillStyle = `rgba(0,0,0,${zufall() * 0.12})`; g.fillRect(x * n / 8 + zufall() * 58, 0, 2, n); } }
+  },
+  (g, n, h) => { // Feldstein
+    g.fillStyle = h ? grau(40) : '#b9b2a6'; g.fillRect(0, 0, n, n);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) { const v = h ? 200 + zufall() * 50 : 150 + zufall() * 105; g.fillStyle = grau(v); const w = n / 6, H = n / 8, X = x * w + (y % 2) * w / 2; for (const o of [0, -n]) { g.beginPath(); g.ellipse(X + w / 2 + o, y * H + H / 2, w * (0.4 + zufall() * 0.07), H * (0.38 + zufall() * 0.08), zufall() * 0.4 - 0.2, 0, 6.3); g.fill(); } }
+  },
+  (g, n, h) => { // Fachwerk mit Klinkergefachen, Kachel 3 m
+    BILDER[0](g, n, h); const s = n / 2;
+    g.drawImage(g.canvas, 0, 0, n, n, 0, 0, s, s); g.drawImage(g.canvas, 0, 0, s, s, s, 0, s, s); g.drawImage(g.canvas, 0, 0, n, s, 0, s, n, s);
+    g.fillStyle = h ? grau(255) : '#4a3a30'; for (const p of [0, 0.5]) { g.fillRect(p * n, 0, 34, n); g.fillRect(0, p * n, n, 34); }
+  },
+];
+
+function stoffTextur(maxAniso) {
+  const data = new Uint8Array(N * N * 4 * BILDER.length);
+  BILDER.forEach((f, k) => {
+    saat = 11 + k; const a = leinwand(N, (g, n) => f(g, n, false));
+    saat = 11 + k; const b = leinwand(N, (g, n) => f(g, n, true));
+    const o = k * N * N * 4;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { // Zeile 0 = unten
+      const q = ((N - 1 - y) * N + x) * 4, z = o + (y * N + x) * 4;
+      data[z] = a[q]; data[z + 1] = a[q + 1]; data[z + 2] = a[q + 2]; data[z + 3] = b[q];
+    }
+  });
+  const t = new THREE.DataArrayTexture(data, N, N, BILDER.length);
+  Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: maxAniso, needsUpdate: true });
+  return t;
+}
+
+const RELIEF = `
+vec3 relief(vec3 p, vec3 n, float h){
+  vec3 sx=dFdx(p),sy=dFdy(p);vec3 r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);
+  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);
+}`;
+const RAUSCH = `
+float hs(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float rs(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}`;
+
+/** Mehrere Ersetzungen im Shader; meldet, wenn eine Stelle fehlt. */
+function ersetze(src, paare) {
+  for (const [a, b] of paare) {
+    if (!src.includes(a)) console.error('Shaderstelle fehlt:', a);
+    src = src.replace(a, b);
+  }
+  return src;
+}
+
+export function stoffe(renderer) {
+  const u = { nacht: { value: 0 }, zeit: { value: 0 }, stoff: { value: stoffTextur(Math.min(8, renderer.capabilities.getMaxAnisotropy())) } };
+
+  // --- Häuser
+  const haus = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
+  haus.onBeforeCompile = (s) => {
+    s.uniforms.stoff = u.stoff;
+    s.vertexShader = ersetze(s.vertexShader, [
+      ['#include <common>', '#include <common>\nattribute vec2 uv0;varying vec2 vM;flat varying int vMat;'],
+      ['#include <uv_vertex>', '#include <uv_vertex>\nvM=uv0*.01;vMat=int(color.a*255.+.5);'],
+    ]);
+    s.fragmentShader = ersetze(s.fragmentShader, [
+      ['#include <common>', `#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray stoff;varying vec2 vM;flat varying int vMat;float hoeh;${RELIEF}`],
+      ['#include <color_fragment>', `
+        float mass=vMat==0?1.:vMat==1?.7:vMat==2?.42:vMat==3?.5:vMat==4?1.:vMat==5?.5:.33;
+        vec4 tx=texture(stoff,vec3(vM*mass,float(vMat)));hoeh=tx.a;
+        vec3 c=pow(vColor.rgb,vec3(2.2))*pow(tx.rgb,vec3(2.2));
+        if(vMat!=2&&vMat!=3){c*=mix(.8,1.,smoothstep(0.,2.,vM.y));c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,vMat==0||vMat==6?.64:.85)*1.12;if(vM.y<.42)c=mix(c,vec3(.13,.12,.11),.75);}
+        diffuseColor=vec4(c,1.);`],
+      ['#include <normal_fragment_maps>', 'normal=relief(-vViewPosition,normal,hoeh*(vMat==2?.045:vMat==1||vMat==3?.0:.014));'],
+      ['#include <roughnessmap_fragment>', 'float roughnessFactor=vMat==2?.76:.92;'],
+    ]);
+  };
+
+  // --- Boden (Luftbild mit feiner Körnung)
+  const bodenShader = (maske) => (s) => {
+    if (maske) s.uniforms.maske = maske;
+    s.vertexShader = ersetze(s.vertexShader, [['#include <common>', '#include <common>\nvarying vec3 vW;'], ['#include <fog_vertex>', '#include <fog_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;']]);
+    s.fragmentShader = ersetze(s.fragmentShader, [
+      ['#include <common>', `#include <common>\nvarying vec3 vW;${maske ? 'uniform sampler2D maske;' : ''}${RAUSCH}`],
+      ['#include <map_fragment>', `#include <map_fragment>
+        ${maske ? 'if(texture2D(maske,vMapUv).r>.5)discard;' : ''}
+        float dn=length(vViewPosition);
+        diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,1.12);
+        if(dn<260.){float g=rs(vW.xz*5.)*.5+rs(vW.xz*21.)*.5;float gr=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*14.,0.,1.);
+          diffuseColor.rgb*=1.+(g-.5)*(.3+.55*gr)*(1.-smoothstep(60.,260.,dn));}`],
+    ]);
+  };
+  const boden = (map) => { const m = new THREE.MeshStandardMaterial({ map, roughness: 1 }); m.onBeforeCompile = bodenShader(null); m.customProgramCacheKey = () => 'boden'; return m; };
+  const ferne = (map, maske) => { const m = new THREE.MeshStandardMaterial({ map, roughness: 1 }); m.onBeforeCompile = bodenShader({ value: maske }); m.customProgramCacheKey = () => 'ferne'; return m; };
+
+  // --- Wege und Wasser
+  const weg = new THREE.MeshStandardMaterial({ roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  weg.onBeforeCompile = (s) => {
+    s.uniforms.nacht = u.nacht;
+    s.vertexShader = ersetze(s.vertexShader, [
+      ['#include <common>', '#include <common>\nattribute float typ;flat varying int vT;varying vec3 vW;'],
+      ['#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);'],
+      ['#include <fog_vertex>', '#include <fog_vertex>\nvT=int(typ+.5);vW=(modelMatrix*vec4(transformed,1.)).xyz;'],
+    ]);
+    s.fragmentShader = ersetze(s.fragmentShader, [
+      ['#include <common>', `#include <common>\nflat varying int vT;varying vec3 vW;${RAUSCH}`],
+      ['#include <color_fragment>', `
+        float dn=length(vViewPosition),nah=1.-smoothstep(40.,220.,dn);vec2 p=vW.xz;
+        float g=rs(p*18.),gr=rs(p*.35);vec3 c;
+        if(vT==0){c=vec3(.33,.27,.235);vec2 q=fract(vec2(p.x+p.y,p.x-p.y)*3.2);float f=step(.08,q.x)*step(.08,q.y);c*=mix(1.,.72+.32*f,nah);}
+        else if(vT==1)c=vec3(.085,.087,.092);else if(vT==2)c=vec3(.19,.175,.16);
+        else if(vT==3)c=vec3(.30,.255,.19);else if(vT==4)c=vec3(.25,.21,.145);
+        else if(vT==5){c=vec3(.36,.24,.185);vec2 q=fract(p*vec2(4.,8.)+vec2(floor(p.y*8.)*.5,0.));c*=mix(1.,.74+.3*step(.07,q.x)*step(.1,q.y),nah);}
+        else if(vT==6)c=vec3(.72);else if(vT==7)c=mix(vec3(.018,.035,.035),vec3(.03,.05,.04),gr);
+        else if(vT==8)c=vec3(.20,.175,.155)*(.7+.6*rs(p*9.));else if(vT==9)c=vec3(.42,.41,.39);else c=vec3(.16,.13,.11);
+        if(vT<6)c*=(.86+.28*gr)*(1.+(g-.5)*.35*nah);diffuseColor=vec4(c,1.);`],
+      ['#include <roughnessmap_fragment>', 'float roughnessFactor=vT==7?.07:vT==10?.4:.95;'],
+      ['#include <normal_fragment_maps>', 'if(vT==7){vec2 q=vW.xz*.9;normal=normalize(normal+.045*(viewMatrix*vec4(rs(q)-.5,0.,rs(q+7.)-.5,0.)).xyz);}'],
+    ]);
+  };
+
+  // --- Bauteile je Fenster, Tür, Laden: Lage (xyz, Drehung) und Maß stecken in den Instanzdaten
+  const instanz = (m, { glas = false, baum = 0, tiefe = false } = {}) => {
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { nacht: u.nacht });
+      const kopf = baum
+        ? 'attribute vec4 iP,iD;attribute vec4 iC;attribute vec4 art;varying vec3 vF;varying vec2 vL;varying float vS;varying vec3 vO;\nmat2 dr(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}'
+        : 'attribute vec4 iP,iD;attribute vec4 iC;varying vec4 vI;varying vec2 vG;\nmat2 dr(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}';
+      const lage = baum ? `
+        float hh=iD.x/8.,rr=iD.y/30.,sd=iP.w,kf=step(.5,iD.z)*step(9.,hh)*step(mod(sd,10.),5.5);
+        float tr=iD.z>.5?mix(.08,.45,kf):min(.28,1.9/hh);vec3 q=position;q.xz=dr(sd)*q.xz;
+        ${baum === 3 ? 'rr*=1.55;' : ''}
+        if(art.a<.5)q*=vec3(.021*hh,.62*hh,.021*hh);else{q.xz*=rr*(1.+.12*sin(sd*3.));q.y=hh*(tr+(1.-tr)*.5)+q.y*hh*(1.-tr)*.5;}
+        vec3 transformed=q+iP.xyz*.02;vL=uv;vS=art.a;vO=position;
+        vF=pow(iC.rgb,vec3(2.2));` : `
+        float an=iP.w/32767.*PI;vec3 q=position*vec3(iD.x/40.,iD.y/40.,1.);q.xz=dr(-an)*q.xz;vec3 transformed=q+iP.xyz*.02;
+        vI=vec4(iC.rgb,fract(iP.x*.0137+iP.y*.031+iP.z*.0071));vG=position.xy;`;
+      s.vertexShader = ersetze(s.vertexShader, [['#include <common>', '#include <common>\n' + kopf], ['#include <begin_vertex>', lage]]);
+      if (!tiefe) {
+        s.vertexShader = ersetze(s.vertexShader, [['#include <beginnormal_vertex>', baum
+          ? 'vec3 objectNormal=normal;objectNormal.xz=dr(iP.w)*objectNormal.xz;'
+          : 'vec3 objectNormal=normal;objectNormal.xz=dr(-iP.w/32767.*PI)*objectNormal.xz;']]);
+      }
+      if (baum) {
+        s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vF;varying vec2 vL;varying float vS;varying vec3 vO;uniform sampler2D blatt;uniform float nacht;' + RAUSCH + '\nvoid main() {' + (baum === 1 ? 'if(vS>.5&&texture2D(blatt,vL).a<.45)discard;' : ''));
+        if (baum === 1) s.uniforms.blatt = { value: m.userData.blatt };
+        if (!tiefe && m.isMeshStandardMaterial) {
+          s.fragmentShader = ersetze(s.fragmentShader, [
+            ['#include <color_fragment>', `vec3 f=vF;float mx=max(max(f.r,f.g),max(f.b,.004));bool rot=f.r>f.g*1.25;
+              f/=mx;if(!rot)f=vec3(f.r*.5+f.g*.27,f.g*.95,f.b*.42+f.g*.12);f*=.155+.16*mx;
+              ${baum === 1 ? 'f*=pow(texture2D(blatt,vL).rgb,vec3(2.2))*vColor.r*1.55;' : 'f*=(.18+1.1*(rs(vO.xz*6.+3.)*.34+rs(vO.xy*7.)*.33+rs(vO.zy*7.+9.)*.33))*vColor.r*1.02;'}
+              if(vS<.5)f=vec3(.10,.07,.05);diffuseColor.rgb=f;`],
+            ['#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*${baum === 1 ? '.42' : '.12'}*(1.-nacht);`],
+            ['#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')],
+          ]);
+        }
+      } else if (tiefe) { /* nur die Lage zählt */ } else if (glas) {
+        s.fragmentShader = ersetze(s.fragmentShader, [
+          ['#include <common>', '#include <common>\nvarying vec4 vI;varying vec2 vG;uniform float nacht;'],
+          ['#include <emissivemap_fragment>', 'float an=step(.62,fract(vI.a*7.31));totalEmissiveRadiance+=mix(vec3(1.,.62,.28),vec3(1.,.8,.55),fract(vI.a*3.7))*an*nacht*nacht*(.55+.6*fract(vI.a*5.3));'],
+        ]);
+      } else {
+        s.fragmentShader = ersetze(s.fragmentShader, [
+          ['#include <common>', '#include <common>\nvarying vec4 vI;varying vec2 vG;uniform float nacht;'],
+          ['#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=pow(vI.rgb,vec3(2.2));'],
+        ]);
+      }
+    };
+    m.customProgramCacheKey = () => `inst${+glas}${baum}${+tiefe}${m.type}`;
+    return m;
+  };
+  const rahmen = instanz(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }));
+  const glas = instanz(new THREE.MeshStandardMaterial({ color: 0x2a3640, roughness: 0.06, metalness: 0.55, envMapIntensity: 1.5 }), { glas: true });
+  const stein = instanz(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+
+  const bauTiefe = instanz(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), { tiefe: true });
+
+  // --- Bäume
+  saat = 5;
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 330; i++) { const a = zufall() * 6.28, r = Math.sqrt(zufall()) * 113; g.fillStyle = grau(165 + zufall() * 90); g.save(); g.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); g.rotate(zufall() * 6.28); g.beginPath(); g.ellipse(0, 0, 9, 4.6, 0, 0, 6.3); g.fill(); g.restore(); }
+  const blatt = new THREE.CanvasTexture(c); blatt.anisotropy = 4;
+  const mitBlatt = (m) => { m.userData.blatt = blatt; return m; };
+  const laub = instanz(mitBlatt(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.9, vertexColors: true, envMapIntensity: 2.6 })), { baum: 1 });
+  const laubTiefe = instanz(mitBlatt(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide })), { baum: 1, tiefe: true });
+  const kugel = [2, 3].map((b) => instanz(new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true, envMapIntensity: 1.9 }), { baum: b }));
+  const kugelTiefe = instanz(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), { baum: 2, tiefe: true });
+  // Normalen für die Umgebungsverdeckung
+  const nBasis = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
+  nBasis.blending = THREE.NoBlending;
+  return { u, bauTiefe, haus, boden, ferne, weg, rahmen, glas, stein, laub, laubTiefe, kugel, kugelTiefe, nBasis };
+}
+
+// ------------------------------------------------------------------ Grundformen
+export function kaesten(liste) {
+  const P = [], NN = [], C = [], I = [];
+  for (const [w, h, d, x, y, z, c] of liste) {
+    const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z);
+    const o = P.length / 3;
+    P.push(...b.attributes.position.array); NN.push(...b.attributes.normal.array);
+    for (let i = 0; i < 24; i++) C.push(...(c || [1, 1, 1]));
+    for (const k of b.index.array) I.push(k + o);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.setIndex(I);
+  return g;
+}
+
+export function baumFormen() {
+  saat = 99;
+  const fertig = (P, NN, U, C, A, I) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setAttribute('art', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); return g;
+  };
+  const stamm = (P, NN, U, C, A, I) => {
+    const o = P.length / 3;
+    for (let i = 0; i <= 6; i++) { const a = i / 6 * 6.2832, x = Math.cos(a), z = Math.sin(a); for (const [y, r] of [[-0.02, 1.1], [1, 0.6]]) { P.push(x * r, y, z * r); NN.push(x, 0, z); U.push(0, 0); C.push(1, 1, 1); A.push(0, 0, 0, 0); } }
+    for (let i = 0; i < 6; i++) I.push(o + i * 2, o + i * 2 + 1, o + i * 2 + 2, o + i * 2 + 1, o + i * 2 + 3, o + i * 2 + 2);
+  };
+  const krone = (nadel, n) => {
+    const P = [], NN = [], U = [], C = [], A = [], I = [], q = new THREE.Quaternion(), v = new THREE.Vector3(), ball = [];
+    for (let i = 0; i < 7; i++) { const t = zufall() * 6.28, p = zufall() * 1.7 - 0.55, w = Math.sqrt(1 - p * p * 0.4); ball.push([Math.cos(t) * 0.52 * w, p * 0.55, Math.sin(t) * 0.52 * w, 0.42 + zufall() * 0.2]); }
+    for (let i = 0; i < n; i++) {
+      let x, y, z, s;
+      if (nadel) { const h = zufall() ** 0.8, t = zufall() * 6.28, r = (1 - h) * 0.95 * (0.55 + zufall() * 0.45); x = Math.cos(t) * r; z = Math.sin(t) * r; y = h * 2 - 1; s = 0.34 * (1 - h * 0.55); }
+      else { const l = ball[i % 7]; v.set(zufall() - 0.5, zufall() - 0.42, zufall() - 0.5).normalize().multiplyScalar(l[3] * (0.8 + zufall() * 0.2)); x = l[0] + v.x; y = l[1] + v.y; z = l[2] + v.z; s = 0.2 + zufall() * 0.1; }
+      q.setFromEuler(new THREE.Euler(zufall() * 3, zufall() * 6.28, zufall() * 3));
+      const o = P.length / 3, nn = v.set(x, y * 0.8 + 0.25, z).normalize().clone(), sh = (0.5 + 0.5 * Math.min(1, Math.hypot(x, y, z))) * (0.72 + 0.28 * (y * 0.5 + 0.5));
+      for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { v.set((a - 0.5) * 2 * s, (b - 0.5) * 2 * s, 0).applyQuaternion(q); P.push(x + v.x, y + v.y, z + v.z); NN.push(nn.x, nn.y, nn.z); U.push(a, b); C.push(sh, sh, sh); A.push(0, 0, 0, 1); }
+      I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    }
+    stamm(P, NN, U, C, A, I);
+    return fertig(P, NN, U, C, A, I);
+  };
+  const kugel = (detail, nadel, mitStamm) => {
+    const b = new THREE.IcosahedronGeometry(1, detail), p = b.attributes.position, P = [], NN = [], U = [], C = [], A = [], I = [], v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i); const w = detail ? 0.86 + 0.2 * Math.sin(v.x * 5 + 1) * Math.sin(v.y * 4 + 2) * Math.sin(v.z * 6) : 0.92, n = v.clone().normalize();
+      if (nadel) { const h = (v.y + 1) / 2; v.x *= 1 - h * 0.85; v.z *= 1 - h * 0.85; n.y = 0.5; n.normalize(); }
+      v.multiplyScalar(w * (detail && !nadel ? 0.93 + 0.14 * Math.sin(v.x * 9 + v.z * 7) * Math.cos(v.y * 8) : 1)); P.push(v.x, v.y, v.z); NN.push(n.x, n.y, n.z); U.push(0, 0); const s = 0.62 + 0.38 * (v.y * 0.5 + 0.5); C.push(s, s, s); A.push(0, 0, 0, 1); I.push(i);
+    }
+    if (mitStamm) stamm(P, NN, U, C, A, I);
+    return fertig(P, NN, U, C, A, I);
+  };
+  return { laub: [krone(false, 230), krone(false, 230)], nadel: krone(true, 170), mittel: [kugel(1, false, true), kugel(1, true, true)], fern: [kugel(0, false, false), kugel(0, true, false)] };
+}

@@ -16,6 +16,20 @@ Interaktive 3D-Karte von Schneverdingen in der Lüneburger Heide. Sie läuft kom
 
 Die Position steht in der Adresszeile (`#karte=zoom/lat/lon/drehung/neigung`). So lässt sich jede Ansicht als Link teilen.
 
+## Neue Stadtansicht (`stadt/`, im Aufbau)
+
+Unter `…/stadt/` entsteht die Nachfolgerin der Karte: eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, Putz, Dachpfannen, Fenster, Türen, Schaufenster, Straßen mit Gehwegen und Bäume werden als echte Formen gezeichnet, nicht als Foto. Suche, Tour, Ebenen und Bearbeitungsmodus gibt es dort noch nicht.
+
+| Datei | Inhalt |
+|---|---|
+| `stadt/js/main.js` | Kamera, Bedienung, Ansichten (`ANSICHTEN`), Qualitätsstufen je Gerät (`STUFEN`) |
+| `stadt/js/welt.js` | lädt die 1-km-Kacheln rund um den Blickpunkt, wählt Detailstufen |
+| `stadt/js/stoffe.js` | Materialien und Formen: Klinker, Dach, Wege, Fenster, Bäume |
+| `stadt/js/himmel.js` | Himmel, Sonne, Schatten (Testadresse: `?zeit=21`) |
+| `data/stadt/` | Kacheln, erzeugt mit `tools/stadt_daten.py` |
+
+`tools/stadt_daten.py` braucht LoD2, Luftbild (DOP20), Oberflächenmodell (DOM1) und OpenFreeMap-Kacheln als Rohdaten; der Aufbau des Arbeitsordners steht im Kopf der Datei. Fenster, Türen und Wandfarben sind nach Regeln erzeugt, nicht vermessen. Die Bäume kommen aus dem Oberflächenmodell: Lage, Höhe und Farbe sind echt, die Kronenform nicht. Das Gelände ist hier 2-fach überhöht.
+
 ## Lokal starten
 
 ```bash
@@ -97,12 +111,13 @@ Die Foto-Werkzeuge (`tools/facade_photo.py`, `fit_camera.py`, `solve_camera.py`,
 | Karte, Gebäude, Wege, Flächen | © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende über [OpenFreeMap](https://openfreemap.org) / [OpenMapTiles](https://openmaptiles.org) | ODbL |
 | Gelände (DGM1) | © GeoBasis-DE/LGLN, [DGM1-WMS](https://opendata.lgln.niedersachsen.de/doorman/noauth/dgm_wms?SERVICE=WMS&REQUEST=GetCapabilities) | CC BY 4.0 |
 | 3D-Gebäude (LoD2) | © GeoBasis-DE/LGLN, [OpenGeoData.NI](https://opengeodata.lgln.niedersachsen.de) | CC BY 4.0 |
+| Oberflächenmodell (DOM1, für die Bäume in `stadt/`) | © GeoBasis-DE/LGLN, [DOM1-WMS](https://opendata.lgln.niedersachsen.de/doorman/noauth/dom_wms?SERVICE=WMS&REQUEST=GetCapabilities) | CC BY 4.0 |
 | Luftbild (DOP20) | © GeoBasis-DE/LGLN, [OpenGeoData.NI](https://ni-lgln-opengeodata.hub.arcgis.com/) | CC BY 4.0 |
 | Vorlagen für einzelne Gebäude | [Mapillary](https://www.mapillary.com)-Mitwirkende (nur als Vorlage, keine Bilder in der Karte) | CC BY-SA 4.0 |
 | Adresssuche | [Photon](https://photon.komoot.io) von komoot, OSM-Daten | ODbL |
 | Umgebung und Wanderrouten (live) | [Overpass API](https://overpass-api.de), OSM-Daten | ODbL |
 | Kartenbibliothek | [MapLibre GL JS](https://maplibre.org) 4.7.1 (`vendor/`) | BSD-3-Clause |
-| 3D-Darstellung | [three.js](https://threejs.org) r160 (`vendor/`) | MIT |
+| 3D-Darstellung | [three.js](https://threejs.org) r160 (Karte) und r180 (`stadt/`), beide in `vendor/` | MIT |
 
 Ist die Overpass API gerade nicht erreichbar, zeigt das Info-Panel eine vereinfachte Umgebung aus den Kartenkacheln. Bei den Wanderwegen erscheinen dann nur die Pfade und Feldwege.
 
