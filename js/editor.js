@@ -136,7 +136,7 @@ export function initEditor({ map, buildings }) {
     e.fenster = clean({ art: $('#ed-fart').value || undefined, abstand: $('#ed-fabst').value || undefined,
       breite: br || undefined, rahmen: on('#ed-frahmen') ? $('#ed-frahmen').value : undefined });
     const schild = $('#ed-lschild').value.trim();
-    e.laden = clean({ ...(prev.laden || {}), modus: $('#ed-lmod').value || undefined, markise: on('#ed-lmark') ? $('#ed-lmark').value : undefined,
+    e.laden = clean({ ...(prev.laden || {}), modus: $('#ed-lmod').value || undefined, markise: on('#ed-lmark') ? $('#ed-lmark').value : prev.laden?.markise === false ? false : undefined,
       streifen: $('#ed-lstr').checked ? undefined : false, schild: schild || undefined,
       schildFarbe: schild ? $('#ed-lsf').value : undefined, textFarbe: schild ? $('#ed-ltf').value : undefined });
     const walm = $('#ed-walm').checked;

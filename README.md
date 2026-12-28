@@ -14,10 +14,13 @@ Die Startseite ist eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, 
 | `stadt/js/himmel.js` | Himmel, Sonne, Schatten (Testadresse: `?zeit=21`) |
 | `stadt/js/gebaeude.js` | Gebäude anklicken und einzeln gestalten nach `data/landmarks.json` |
 | `stadt/js/wahrzeichen.js` | Bauteile für bekannte Gebäude: Kirchturm, Spitzbogenfenster, Tore, Giebelpferde |
+| `stadt/js/neubau.js` | Häuser aus Bauteilen neu aufbauen (Flügel, Blöcke, Vordächer, Arkaden) und Klinkerpflaster |
 | `stadt/js/heide.js` | Heidebüsche rund um die Kamera, Heidschnucken |
 | `stadt/js/namen.js`, `ebenen.js`, `info.js`, `geo.js` | Beschriftung, Kartenebenen, Info-Feld, Koordinaten |
 | `js/search.js`, `tour.js`, `editor.js`, `config.js`, `sun.js` | gemeinsam mit der bisherigen Karte genutzt |
 | `data/stadt/` | Kacheln aus `tools/stadt_daten.py`, Namen, Linien und Flächen aus `tools/stadt_karte.py`; Rohdaten lädt `tools/stadt_laden.py` |
+
+**Häuser nachbauen:** In `data/landmarks.json` steht für jedes bekannte Haus ein Eintrag. Reicht die amtliche Form, genügen `wand`, `dach`, `fenster`, `laden`, `schilder` und `anbau` (Vordach, Band, Pfeiler). Ist sie zu grob (am Markt oft Flachdach statt Ziegeldach), ersetzt `neubau` sie durch Bauteile: `zug` ist ein Flügel mit Dach entlang einer Linie, auch um die Ecke; `block` ist ein Baukörper mit Flachdach. Koordinaten sind Meter in der Szene (x nach Osten, z nach Süden), Linien laufen von außen gesehen von links nach rechts. `plaetze` legt Klinkerpflaster zwischen Häuser und Straße. Vorlage waren Mapillary-Straßenfotos (CC BY-SA 4.0, Bildnummern im Feld `quelle`); die Fotos selbst sind nicht enthalten.
 
 `tools/stadt_daten.py` braucht LoD2, Luftbild (DOP20), Oberflächenmodell (DOM1) und OpenFreeMap-Kacheln als Rohdaten; der Aufbau des Arbeitsordners steht im Kopf der Datei. Fenster, Türen und Wandfarben sind nach Regeln erzeugt, nicht vermessen. Die Bäume kommen aus dem Oberflächenmodell: Lage, Höhe und Farbe sind echt, die Kronenform nicht. Das Gelände ist hier 2-fach überhöht.
 

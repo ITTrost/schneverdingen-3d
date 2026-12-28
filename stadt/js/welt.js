@@ -151,7 +151,7 @@ export class Welt {
       const b = new THREE.InterleavedBuffer(A('fpos'), 4), g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('typ', new THREE.InterleavedBufferAttribute(b, 1, 3));
       g.setIndex(new THREE.BufferAttribute(A('fidx'), 1)); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, st.weg); m.scale.setScalar(M); m.receiveShadow = true; m.renderOrder = 1; m.userData.noAO = true; G.add(m);
+      const m = o.weg = new THREE.Mesh(g, st.weg); m.scale.setScalar(M); m.receiveShadow = true; m.renderOrder = 1; m.userData.noAO = true; G.add(m);
     }
     const instanzen = (form, P, D, C, mat, { wirft = false, von = 0, bis = P.length / 4, sph = kugel } = {}) => {
       const g = new THREE.InstancedBufferGeometry(); g.index = form.index; for (const k in form.attributes) g.setAttribute(k, form.attributes[k]);

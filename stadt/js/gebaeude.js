@@ -3,16 +3,17 @@
 import * as THREE from 'three';
 import { grad } from './geo.js';
 import { oeffnungen, turm, giebelpferde } from './wahrzeichen.js';
+import { neubau, anbauten, plaetze, grundrisse, imVieleck } from './neubau.js';
 
 const M = 0.02, STOFF = { klinker: 0, putz: 1, holz: 4, feldstein: 5, fachwerk: 6 };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZeichnen }) {
-  let marken = new Map();
+  let marken = new Map(), platzListe = []; const platzStoff = stoffe.weg.clone(); platzStoff.onBeforeCompile = stoffe.weg.onBeforeCompile; platzStoff.polygonOffsetFactor = -1; platzStoff.polygonOffsetUnits = -2;
   const akten = new Map(), alt = new Map(), strahl = new THREE.Raycaster();
   const kachelVon = (k) => { const o = welt.kacheln.get(k); return o?.gruppe && o.haus ? o : null; };
 
-  const ready = fetch(url('../landmarks.json')).then((r) => r.json()).then((d) => { marken = new Map(d.gebaeude.map((g) => [g.id, g])); })
+  const ready = fetch(url('../landmarks.json')).then((r) => r.json()).then((d) => { marken = new Map(d.gebaeude.map((g) => [g.id, g])); platzListe = d.plaetze || []; })
     .catch((e) => console.warn('landmarks.json nicht geladen', e));
 
   /** Sachdaten (Adresse, Funktion, Dachform, Höhe) einer Kachel. */
@@ -53,12 +54,16 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     return null;
   }
   let glanz = null;
+  const glanzStoff = () => new THREE.MeshBasicMaterial({ color: 0xb23fae, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   function select(f) {
-    if (glanz) { glanz.parent?.remove(glanz); glanz.geometry.index = null; glanz = null; }
-    if (f?.o?.gruppe) {
+    if (glanz) { glanz.parent?.remove(glanz); if (!glanz.userData.fremd) glanz.geometry.index = null; glanz = null; }
+    const eigen = f?.o?.gruppe && marken.get(f.o.ids[f.bi])?.neubau && f.o.zusatz?.children.find((m) => m.userData.bi === f.bi && m.material === stoffe.haus);
+    if (eigen) {
+      glanz = new THREE.Mesh(eigen.geometry, glanzStoff()); glanz.renderOrder = 4; glanz.userData.noAO = glanz.userData.fremd = true; f.o.gruppe.add(glanz);
+    } else if (f?.o?.gruppe) {
       const b = bereich(f.o, f.bi), g = new THREE.BufferGeometry(), q = f.o.haus.geometry;
       g.setAttribute('position', q.attributes.position); g.setIndex(new THREE.BufferAttribute(q.index.array.slice(b.i0, b.i1), 1)); g.boundingSphere = q.boundingSphere;
-      glanz = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xb23fae, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      glanz = new THREE.Mesh(g, glanzStoff());
       glanz.scale.setScalar(M); glanz.renderOrder = 4; glanz.userData.noAO = true; f.o.gruppe.add(glanz);
     }
     neuZeichnen();
@@ -123,8 +128,9 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     if (!waende.length) { fertig(); return; }
 
     // eingebaute Fenster, Türen, Läden dieses Gebäudes einsammeln
-    const mein = {};
-    for (const [n, t] of Object.entries(o.teile)) if (n !== 'markise') { mein[n] = []; for (let i = 0; i < t.P.length / 4; i++) { const f = gehoert(waende, t.P[i * 4] * M, t.P[i * 4 + 2] * M); if (f && t.P[i * 4 + 1] * M > f.grund - 1 && t.P[i * 4 + 1] * M < f.grund + f.oben) mein[n].push(i); } }
+    const mein = {}, suche = e.neubau || e.weg ? F.filter((f) => f.steil).map((f) => ({ ...f, wand: true })) : waende;
+    for (const [n, t] of Object.entries(o.teile)) if (n !== 'markise') { mein[n] = []; for (let i = 0; i < t.P.length / 4; i++) { const f = gehoert(suche, t.P[i * 4] * M, t.P[i * 4 + 2] * M); if (f && t.P[i * 4 + 1] * M > f.grund - 1 && t.P[i * 4 + 1] * M < f.grund + f.oben) mein[n].push(i); } }
+    if (e.neubau) for (const V of grundrisse(e.neubau)) for (const [n, t] of Object.entries(o.teile)) if (n !== 'markise') for (let i = 0; i < t.P.length / 4; i++) if (!mein[n].includes(i) && imVieleck(V, t.P[i * 4] * M + o.t.x, t.P[i * 4 + 2] * M + o.t.z, 0.6)) mein[n].push(i);
     const weg = (n, i) => { const t = o.teile[n]; merke(t.D, i * 4, i * 4 + 4); t.D[i * 4] = t.D[i * 4 + 1] = 0; };
     const markiseWeg = () => { const t = o.teile.markise; t?.index.forEach((q, j) => { if (mein.laden?.includes(q)) { merke(t.D, j * 4, j * 4 + 4); t.D[j * 4] = t.D[j * 4 + 1] = 0; } }); };
     const neu = (gruppe, form, l, mat, wirft) => {
@@ -136,6 +142,17 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     const an = (f, u, y, breite, h, c) => ({ x: f.x0 + f.dx * u, y: f.grund + y, z: f.z0 + f.dz * u, w0: Math.atan2(f.nx, f.nz), b: breite, h, c });
     const passt = (f, u, y, w, h) => y + h <= Math.min(f.oben, bis) + 0.01 && [-1, 0, 1].every((i) => [0, 0.5, 1].every((j) => f.drin(u + i * w / 2, y + j * h)));
 
+    if (!o.zusatz) { o.zusatz = new THREE.Group(); o.gruppe.add(o.zusatz); }
+    const dazu = (m) => { m.userData.bi = bi; m.castShadow = m.receiveShadow = true; o.zusatz.add(m); s.netze.push(m); };
+    let flaechenFuerSchilder = waende;
+    // Neu gebaut oder entfallen: amtliche Form samt Fenstern unter den Boden schieben (Umriss bleibt für Suche und Auswahl)
+    if (e.neubau || e.weg) {
+      markiseWeg(); for (const [n, L] of Object.entries(mein)) L.forEach((i) => weg(n, i));
+      for (let v = b.v0; v < b.v1; v++) P[v * 4 + 1] -= 3000;
+      if (e.weg) { fertig(); return; }
+      flaechenFuerSchilder = neubau(e, y0, { X: o.t.x, Z: o.t.z, dazu, neu, an, o, stoffe, welt }); schilder([]); if (e.anbau) anbauten(e.anbau, flaechenFuerSchilder, y0, { dazu, stoffe }); fertig(); return;
+    }
+
     // Läden
     const l = e.laden || {}, fe = typeof e.fenster === 'object' ? e.fenster : { art: e.oeffnungen && e.fenster === 'kirche' ? 'keine' : e.fenster }, rahmen = fe.rahmen ? rgb(fe.rahmen) : [237, 237, 232];
     let fronten = (mein.laden || []).map((i) => { const t = o.teile.laden; return { x: t.P[i * 4] * M, y: t.P[i * 4 + 1] * M, z: t.P[i * 4 + 2] * M, w0: t.P[i * 4 + 3] / 32767 * Math.PI, b: t.D[i * 4] / 40, h: t.D[i * 4 + 1] / 40, c: rahmen, D: t.D[i * 4 + 2] }; });
@@ -145,6 +162,8 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
       for (const f of waende) { const br = f.u1 - f.u0; if (f.unten > 0.5 || br < 1.6) continue; const m = Math.max(1, Math.floor((br - 0.4) / 2.6)), w = (br - 0.4) / m - 0.16; for (let i = 0; i < m; i++) { const u = f.u0 + 0.2 + (br - 0.4) * (i + 0.5) / m; if (passt(f, u, 0.3, w * 0.9, hoch - 0.4)) fronten.push(an(f, u, 0.12, Math.min(w, 6.3), hoch, rahmen)); } }
       neu(o.nah, welt.front, fronten, stoffe.rahmen, true); neu(o.glas, welt.scheibe, fronten, stoffe.glas);
     }
+    if (l.markise === false) markiseWeg();
+    if (l.rahmen) for (const i of mein.laden || []) { const t = o.teile.laden; merke(t.C, i * 4, i * 4 + 4); t.C.set(rgb(l.rahmen), i * 4); }
     if (l.markise && fronten.length && l.modus !== 'aus') { if (l.modus !== 'rundum') markiseWeg(); neu(o.nah, l.streifen === false ? welt.markise : gestreift(welt), fronten.map((x) => ({ ...x, c: rgb(l.markise) })), stoffe.stein, true); }
 
     // Fenster
@@ -158,20 +177,19 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     }
 
     // Walmdach, Schilder, Schriftbogen
-    if (!o.zusatz) { o.zusatz = new THREE.Group(); o.gruppe.add(o.zusatz); }
-    const dazu = (m) => { m.userData.bi = bi; m.castShadow = m.receiveShadow = true; o.zusatz.add(m); s.netze.push(m); };
     if (walm) dazu(new THREE.Mesh(walmdach(waende, y0 + bis, e.dach), stoffe.haus));
-    const richtung = (r) => {
-      if (r != null) { const w = (f) => Math.abs(((Math.atan2(f.nx, -f.nz) * 180 / Math.PI - r + 540) % 360 + 360) % 360 - 180); return waende.slice().sort((p, q) => Math.round(w(p) / 10) - Math.round(w(q) / 10) || (q.u1 - q.u0) - (p.u1 - p.u0))[0]; }
-      const L = waende.filter((f) => fronten.some((x) => gehoert([f], x.x, x.z))); return (L.length ? L : waende).slice().sort((p, q) => (q.u1 - q.u0) - (p.u1 - p.u0))[0];
-    };
-    const tafeln = [...(e.schilder || [])]; if (l.schild) tafeln.unshift({ text: l.schild, farbe: l.schildFarbe, textFarbe: l.textFarbe, richtung: l.richtung });
-    for (const t of tafeln) {
-      const f = richtung(t.richtung), w = t.breite || Math.min((f.u1 - f.u0) * 0.85, 0.6 + t.text.length * 0.3), h = t.hoehe2 || 0.42;
-      const k = new THREE.BoxGeometry(w, h, 0.06), u = (f.u0 + f.u1) / 2 + (t.versatz || 0), ab = (t.abstand ?? 0.1) + (walm ? (e.dach.ueberstand ?? 0.5) : 0) * (t.hoehe > bis ? 1 : 0);
-      k.rotateY(Math.atan2(f.nx, f.nz)); k.translate(f.x0 + f.dx * u + f.nx * ab, y0 + (t.hoehe ?? (l.markise ? 3.3 : 3.05)), f.z0 + f.dz * u + f.nz * ab);
-      dazu(schildNetz(k, t.text, t.farbe || '#2b2b2b', t.textFarbe || '#ffffff', w / h));
+    function richtung(r, nr = 0) {
+      const waende = flaechenFuerSchilder; if (r != null) { const w = (f) => Math.abs(((Math.atan2(f.nx, -f.nz) * 180 / Math.PI - r + 540) % 360 + 360) % 360 - 180); return waende.slice().sort((p, q) => Math.round(w(p) / 10) - Math.round(w(q) / 10) || (q.u1 - q.u0) - (p.u1 - p.u0))[nr]; }
+      const L = e.neubau ? [] : waende.filter((f) => fronten.some((x) => gehoert([f], x.x, x.z))); return (L.length ? L : waende).slice().sort((p, q) => (q.u1 - q.u0) - (p.u1 - p.u0))[0];
     }
+    schilder(l.schild ? [{ text: l.schild, farbe: l.schildFarbe, textFarbe: l.textFarbe, richtung: l.richtung }] : []);
+    function schilder(vorweg) { for (const t of [...vorweg, ...(e.schilder || [])]) {
+      const f = richtung(t.richtung, t.nr), w = t.breite || Math.min((f.u1 - f.u0) * 0.85, 0.6 + t.text.length * 0.3), h = t.hoehe2 || 0.42;
+      const k = t.farbe === 'ohne' ? new THREE.PlaneGeometry(w, h) : new THREE.BoxGeometry(w, h, 0.06), u = (f.u0 + f.u1) / 2 + (t.versatz || 0), ab = (t.abstand ?? 0.1) + (walm ? (e.dach.ueberstand ?? 0.5) : 0) * (t.hoehe > bis ? 1 : 0);
+      k.rotateY(Math.atan2(f.nx, f.nz)); k.translate(f.x0 + f.dx * u + f.nx * ab, y0 + (t.hoehe ?? (e.laden?.markise ? 3.3 : 3.05)), f.z0 + f.dz * u + f.nz * ab);
+      dazu(schildNetz(k, t.text, t.farbe || '#2b2b2b', t.textFarbe || '#ffffff', w / h));
+    } }
+    if (e.anbau) anbauten(e.anbau, waende, y0, { dazu, stoffe });
     if (e.oeffnungen) oeffnungen(e.oeffnungen, { waende, an, passt, neu, o, stoffe });
     if (e.turm) turm(e.turm, { grund: y0, x: e.turm.x - o.t.x, z: e.turm.z - o.t.z, dazu, neu, o, stoffe, schild: (g, bild) => schildNetz(g, '', '#000', '#fff', 1, bild) });
     if (e.giebelpferde && spitzen.length) { const h = Math.max(...spitzen.map((p) => p[1])), L = spitzen.filter((p) => p[1] > h - 0.15); let b = null; for (const p of L) for (const q of L) { const d = Math.hypot(p[0] - q[0], p[2] - q[2]); if (!b || d > b[0]) b = [d, p, q]; } if (b[0] > 1) giebelpferde([b[1], b[2]], { dazu }); }
@@ -183,10 +201,11 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
   function schildNetz(g, text, bg, fg, verhaeltnis, bild) {
     const H = 128, c = bild || document.createElement('canvas'); if (!bild) schreibe();
     function schreibe() { const x = c.getContext('2d'); c.height = H; c.width = Math.min(2048, Math.max(64, Math.round(H * verhaeltnis)));
-    x.fillStyle = bg; x.fillRect(0, 0, c.width, H);
-    if (text) { let s = H * 0.68; do { x.font = `700 ${s}px Bitter, Georgia, serif`; s *= 0.94; } while (x.measureText(text).width > c.width * 0.9 && s > 9); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, H * 0.54); } }
+    const hoch = verhaeltnis < 0.5 && text; if (hoch) { c.width = H; c.height = Math.min(1024, Math.round(H / verhaeltnis)); }
+    if (bg !== 'ohne') { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); }
+    if (hoch) { const s = Math.min(H * 0.8, c.height / text.length * 0.92); x.font = `700 ${s}px Bitter, Georgia, serif`; x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; [...text].forEach((z, i) => x.fillText(z, H / 2, c.height * (i + 0.55) / text.length)); } else if (text) { let s = H * 0.68; do { x.font = `700 ${s}px Bitter, Georgia, serif`; s *= 0.94; } while (x.measureText(text).width > c.width * 0.9 && s > 9); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, H * 0.54); } }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: stoffe.u.nacht.value * 0.8, roughness: 0.6, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: stoffe.u.nacht.value * 0.8, roughness: 0.6, side: THREE.DoubleSide, alphaTest: bg === 'ohne' ? 0.4 : 0 }));
     m.userData.eigenesMaterial = true; m.userData.noAO = true; stoffe.schilder.add(m.material); return m;
   }
   function bogen(f, y0, b, ueber) {
@@ -228,7 +247,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
   }
 
   // ---------------------------------------------------------------- Schnittstelle
-  welt.beiKachel = (o) => { if (!o.haus) return; for (const [id, e] of marken) { const bi = o.ids.indexOf(id); if (bi >= 0) try { wendeAn(o, bi, e); } catch (x) { console.error('Gestaltung', id, x); } } };
+  welt.beiKachel = (o) => { plaetze(platzListe, o, welt, platzStoff); if (!o.haus) return; for (const [id, e] of marken) { const bi = o.ids.indexOf(id); if (bi >= 0) try { wendeAn(o, bi, e); } catch (x) { console.error('Gestaltung', id, x); } } };
   welt.beiEntladen = (o) => { alt.delete(o); if (glanz && glanz.parent === o.gruppe) glanz = null; };
   let letzter = null;
   return {

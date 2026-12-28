@@ -510,7 +510,7 @@ def _kachel(work, k):
                 yaw = math.atan2(nn_[0], -nn_[1])
                 isshop = shopb and nah < 19 and zl < 1 and not kirche
 
-                def put(dst, u, z, w, h, c, typ=0):
+                def put(dst, u, z, w, h, c, typ=0, o=o, d=d, yaw=yaw, zb=zb):   # Wand festhalten: die Haustür wird erst nach der Schleife gesetzt
                     p = w2(np.array([[*(o[:2] + d[:2] * u), z + zb]]))[0]
                     dst.append((*p, yaw, w, h, *c, typ))
                 if kirche:

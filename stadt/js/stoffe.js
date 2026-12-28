@@ -163,9 +163,10 @@ export function stoffe(renderer) {
         else if(vT==1)c=vec3(.085,.087,.092);else if(vT==2)c=vec3(.19,.175,.16);
         else if(vT==3)c=vec3(.30,.255,.19);else if(vT==4)c=vec3(.25,.21,.145);
         else if(vT==5){c=vec3(.36,.24,.185);vec2 q=fract(p*vec2(4.,8.)+vec2(floor(p.y*8.)*.5,0.));c*=mix(1.,.74+.3*step(.07,q.x)*step(.1,q.y),nah);}
+        else if(vT==11){c=vec3(.27,.122,.09);vec2 q=fract(p*vec2(4.,8.)+vec2(floor(p.y*8.)*.5,0.));c*=mix(1.,.72+.32*step(.07,q.x)*step(.1,q.y),nah);}
         else if(vT==6)c=vec3(.72);else if(vT==7)c=mix(vec3(.018,.035,.035),vec3(.03,.05,.04),gr);
         else if(vT==8)c=vec3(.20,.175,.155)*(.7+.6*rs(p*9.));else if(vT==9)c=vec3(.42,.41,.39);else c=vec3(.16,.13,.11);
-        if(vT<6)c*=(.86+.28*gr)*(1.+(g-.5)*.35*nah);diffuseColor=vec4(c,1.);`],
+        if(vT<6||vT==11)c*=(.86+.28*gr)*(1.+(g-.5)*.35*nah);diffuseColor=vec4(c,1.);`],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor=vT==7?.07:vT==10?.4:.95;'],
       ['#include <normal_fragment_maps>', 'if(vT==7){vec2 q=vW.xz*.9;normal=normalize(normal+.045*(viewMatrix*vec4(rs(q)-.5,0.,rs(q+7.)-.5,0.)).xyz);}'],
     ]);

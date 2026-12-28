@@ -94,7 +94,7 @@ const ANSICHTEN = {
   heide: { x: 3185, z: 955, d: 46, blick: 40, neigung: 11 },
   uebersicht: { x: -60, z: 60, d: 1050, blick: 20, neigung: 30 },
   ort: { x: -30, z: 105, d: 400, blick: 6, neigung: 23 },
-  innenstadt: { x: -20, z: -45, d: 175, blick: 325, neigung: 21 },
+  innenstadt: { x: 0, z: 18, d: 105, blick: 338, neigung: 20 },
   strasse: { x: 52, z: 136, d: 42, blick: 326, neigung: 3 },
 };
 let flug = null;
