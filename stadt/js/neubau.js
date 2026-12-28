@@ -39,6 +39,8 @@ export function plaetze(liste, o, welt, stoff) {
     const typ = art === 'grau' ? 2 : 11;
     const X = V.map((p) => p[0]), Z = V.map((p) => p[1]), [x0, x1, z0, z1] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)];
     const u0 = Math.max(x0, o.t.x - 500), u1 = Math.min(x1, o.t.x + 500), w0 = Math.max(z0, o.t.z - 500), w1 = Math.min(z1, o.t.z + 500); if (u0 >= u1 || w0 >= w1) continue;
+    // 'fahrbahn': Asphalt in der Fläche wird graues Pflaster (Eintrag ans Ende der Liste, damit andere Flächen die Fahrbahn noch erkennen)
+    if (art === 'fahrbahn') { if (o.weg) { const b = o.weg.geometry.attributes.position.data, A = b.array, J = o.weg.geometry.index.array; for (let i = 0; i < J.length; i += 3) { const t = [J[i] * 4, J[i + 1] * 4, J[i + 2] * 4]; if (t.every((k) => [1, 2, 6].includes(A[k + 3])) && imVieleck(V, t.reduce((n, k) => n + A[k], 0) / 150 + o.t.x, t.reduce((n, k) => n + A[k + 2], 0) / 150 + o.t.z)) for (const k of t) A[k + 3] = 2; } b.needsUpdate = true; } continue; }
     // Gehwege und Fußwege in der Fläche bekommen dasselbe Pflaster
     if (o.weg && typ === 11) { const b = o.weg.geometry.attributes.position.data, A = b.array; for (let i = 0; i < A.length; i += 4) if ([0, 3, 5].includes(A[i + 3]) && imVieleck(V, A[i] * 0.02 + o.t.x, A[i + 2] * 0.02 + o.t.z)) A[i + 3] = 11; b.needsUpdate = true; }
     // Fahrbahn aussparen: Zellen, die ganz auf Asphalt liegen, entfallen
