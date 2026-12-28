@@ -35,7 +35,13 @@ export const grundrisse = (teile) => teile.map((t) => t.block || [...t.zug, ...v
 
 /** Pflasterflächen (data/landmarks.json, Feld 'plaetze'): Rasen zwischen Häusern und Gehweg durch Klinkerpflaster ersetzen. */
 export function plaetze(liste, o, welt, stoff) {
-  for (const { flaeche: V, art } of liste) {
+  for (const { flaeche: V, art, ohneBaeume } of liste) {
+    // Bäume, die es laut Fotos dort nicht gibt, aus den Messdaten nehmen
+    if (ohneBaeume) for (const c of o.zellen || []) for (const q of c.teile) {
+      const bleibt = []; for (let i = 0; i < q.n; i++) if (!imVieleck(V, q.P[i * 4] * 0.02 + o.t.x, q.P[i * 4 + 2] * 0.02 + o.t.z)) bleibt.push(i);
+      if (bleibt.length < q.n) { for (const k of ['P', 'D', 'C']) { const r = new q[k].constructor(bleibt.length * 4); bleibt.forEach((i, j) => r.set(q[k].subarray(i * 4, i * 4 + 4), j * 4)); q[k] = r; } q.n = bleibt.length; }
+    }
+    if (art === 'frei') continue;
     const typ = art === 'grau' ? 2 : 11;
     const X = V.map((p) => p[0]), Z = V.map((p) => p[1]), [x0, x1, z0, z1] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)];
     const u0 = Math.max(x0, o.t.x - 500), u1 = Math.min(x1, o.t.x + 500), w0 = Math.max(z0, o.t.z - 500), w1 = Math.min(z1, o.t.z + 500); if (u0 >= u1 || w0 >= w1) continue;

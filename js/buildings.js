@@ -420,9 +420,9 @@ export function createBuildingLayer({ onProgress } = {}) {
   });
   // Einzelgebäude mit eigenem Aussehen (data/landmarks.json): id -> Eintrag
   // Hinweis: Breite der Stil-Textur = Gebäude der Kachel (max. ~2.500, unter dem WebGL-Limit von 4.096)
-  let landmarks = new Map();
+  let landmarks = new Map(), plaetze = [];
   const landmarksReady = fetch(v('data/landmarks.json')).then((r) => r.json())
-    .then((d) => { landmarks = new Map(d.gebaeude.map((g) => [g.id, g])); })
+    .then((d) => { landmarks = new Map(d.gebaeude.map((g) => [g.id, g])); plaetze = d.plaetze || []; })
     .catch((e) => console.warn('landmarks.json nicht geladen', e));
   // In Straßenfotos gemessene Fassadenfarben (tools/facades_mapillary.py): id -> [Farbe, Material, Bilder]
   let facades = new Map();
@@ -1043,6 +1043,7 @@ export function createBuildingLayer({ onProgress } = {}) {
       map?.triggerRepaint();
     },
     landmarks: () => landmarks,
+    plaetze: () => plaetze,
     ready,
     facade: (id) => facades.get(id),
     toLngLat: (x, y) => toLngLat(x, y),

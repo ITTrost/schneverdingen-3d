@@ -46,7 +46,7 @@ export function initEditor({ map, buildings }) {
     });
     panel.querySelector('#ed-download').addEventListener('click', () => {
       const all = [...buildings.landmarks().values()];
-      const out = { hinweis: 'Exportiert aus dem Bearbeitungsmodus von Schneverdingen 3D. Datei nach data/landmarks.json kopieren.', gebaeude: all };
+      const out = { hinweis: 'Exportiert aus dem Bearbeitungsmodus von Schneverdingen 3D. Datei nach data/landmarks.json kopieren.', gebaeude: all, plaetze: buildings.plaetze() };
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
       a.download = 'landmarks.json';

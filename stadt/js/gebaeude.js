@@ -255,7 +255,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
   return {
     ready, finde, bei, select, akte,
     pick: () => letzter, merkePick: (f) => { letzter = f; },
-    landmark: (id) => marken.get(id), landmarks: () => marken,
+    landmark: (id) => marken.get(id), landmarks: () => marken, plaetze: () => platzListe,
     setLandmark(id, e) {
       if (e) marken.set(id, e); else marken.delete(id);
       for (const o of welt.kacheln.values()) { const bi = o.haus ? o.ids.indexOf(id) : -1; if (bi >= 0) { wendeAn(o, bi, e); neuZeichnen(); } }
