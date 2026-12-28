@@ -118,7 +118,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     const male = (f, farbe, m) => { const c = farbe && rgb(farbe); for (let v = f.v0; v < f.v1; v++) { if (c) C.set(c, v * 4); if (m !== undefined) C[v * 4 + 3] = m; } };
     for (const f of F) {
       if (f.wand) { let w = e.wand; for (const t of e.teile || []) if (f.oben > (t.ab ?? t.abHoehe - 8)) w = t.wand; male(f, w?.farbe, STOFF[w?.material]); }
-      if (f.dach && f.m === 2) male(f, e.dach?.farbe, { reet: 7, holz: 8 }[e.dach?.material]); else if (f.dach && e.dach?.farbe) male(f, e.dach.farbe);
+      if (f.dach && f.m === 2) male(f, e.dach?.farbe, { reet: 7, holz: 8 }[e.dach?.material]); else if (f.dach && (e.dach?.flach || e.dach?.farbe)) male(f, e.dach.flach || e.dach.farbe);
       if (f.steil && f.m === 2 && e.dach?.helm) male(f, e.dach.helm);
       if (f.traufe && (e.dach?.traufe || e.dach?.farbe)) male(f, e.dach.traufe || e.dach.farbe);
       if (walm) for (let v = f.v0; v < f.v1; v++) { if (f.wand) P[v * 4 + 1] = Math.min(P[v * 4 + 1], (f.grund + bis) / M); else P.copyWithin(v * 4, f.v0 * 4, f.v0 * 4 + 3); }
@@ -144,7 +144,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
 
     if (!o.zusatz) { o.zusatz = new THREE.Group(); o.gruppe.add(o.zusatz); }
     const dazu = (m) => { m.userData.bi = bi; m.castShadow = m.receiveShadow = true; o.zusatz.add(m); s.netze.push(m); };
-    let flaechenFuerSchilder = waende;
+    let flaechenFuerSchilder = waende, extra = [];
     // Neu gebaut oder entfallen: amtliche Form samt Fenstern unter den Boden schieben (Umriss bleibt für Suche und Auswahl)
     if (e.neubau || e.weg) {
       markiseWeg(); for (const [n, L] of Object.entries(mein)) L.forEach((i) => weg(n, i));
@@ -178,13 +178,15 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
 
     // Walmdach, Schilder, Schriftbogen
     if (walm) dazu(new THREE.Mesh(walmdach(waende, y0 + bis, e.dach), stoffe.haus));
-    function richtung(r, nr = 0) {
-      const waende = flaechenFuerSchilder; if (r != null) { const w = (f) => Math.abs(((Math.atan2(f.nx, -f.nz) * 180 / Math.PI - r + 540) % 360 + 360) % 360 - 180); return waende.slice().sort((p, q) => Math.round(w(p) / 10) - Math.round(w(q) / 10) || (q.u1 - q.u0) - (p.u1 - p.u0))[nr]; }
+    function richtung(r, nr = 0, teil) {
+      const waende = teil === undefined ? flaechenFuerSchilder : [...extra, ...flaechenFuerSchilder].filter((f) => f.teil === teil); if (r != null) { const w = (f) => Math.abs(((Math.atan2(f.nx, -f.nz) * 180 / Math.PI - r + 540) % 360 + 360) % 360 - 180); return waende.slice().sort((p, q) => Math.round(w(p) / 10) - Math.round(w(q) / 10) || (q.u1 - q.u0) - (p.u1 - p.u0))[nr]; }
       const L = e.neubau ? [] : waende.filter((f) => fronten.some((x) => gehoert([f], x.x, x.z))); return (L.length ? L : waende).slice().sort((p, q) => (q.u1 - q.u0) - (p.u1 - p.u0))[0];
     }
+    // Zusätzliche Bauteile am unveränderten Haus: Gauben, Zwerchgiebel, Pylone
+    if (e.ergaenzt) extra = neubau({ ...e, neubau: e.ergaenzt }, y0, { X: o.t.x, Z: o.t.z, dazu, neu, an, o, stoffe, welt });
     schilder(l.schild ? [{ text: l.schild, farbe: l.schildFarbe, textFarbe: l.textFarbe, richtung: l.richtung }] : []);
     function schilder(vorweg) { for (const t of [...vorweg, ...(e.schilder || [])]) {
-      const f = richtung(t.richtung, t.nr), w = t.breite || Math.min((f.u1 - f.u0) * 0.85, 0.6 + t.text.length * 0.3), h = t.hoehe2 || 0.42;
+      const f = richtung(t.richtung, t.nr, t.teil), w = t.breite || Math.min((f.u1 - f.u0) * 0.85, 0.6 + t.text.length * 0.3), h = t.hoehe2 || 0.42;
       const k = t.farbe === 'ohne' ? new THREE.PlaneGeometry(w, h) : new THREE.BoxGeometry(w, h, 0.06), u = (f.u0 + f.u1) / 2 + (t.versatz || 0), ab = (t.abstand ?? 0.1) + (walm ? (e.dach.ueberstand ?? 0.5) : 0) * (t.hoehe > bis ? 1 : 0);
       k.rotateY(Math.atan2(f.nx, f.nz)); k.translate(f.x0 + f.dx * u + f.nx * ab, y0 + (t.hoehe ?? (e.laden?.markise ? 3.3 : 3.05)), f.z0 + f.dz * u + f.nz * ab);
       dazu(schildNetz(k, t.text, t.farbe || '#2b2b2b', t.textFarbe || '#ffffff', w / h));

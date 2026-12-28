@@ -47,7 +47,7 @@ export function initInfo({ feld, inhalt, zu, gebaeude, daten, fliege, beiOeffnen
       </dl>
       ${m?.quelle ? `<p class="hint">${escapeHtml(m.quelle)}</p>` : ''}
       ${r?.l ? `<p class="hint">Im Erdgeschoss: ${r.l.map(escapeHtml).join(', ')}</p>` : ''}
-      ${r ? `<p class="hint">${escapeHtml(r.r || 'Dachform unbekannt')}${r.z != null ? ` · Gelände ${r.z.toLocaleString('de-DE')} m ü. NN` : ''} · Daten: LGLN · Gebäude-ID <span style="user-select:all">${escapeHtml(r.id)}</span></p>` : ''}
+      ${r ? `<p class="hint">${escapeHtml(m?.neubau ? 'Nach Fotos nachgebaut' : r.r || 'Dachform unbekannt')}${r.z != null ? ` · Gelände ${r.z.toLocaleString('de-DE')} m ü. NN` : ''} · Daten: LGLN · Gebäude-ID <span style="user-select:all">${escapeHtml(r.id)}</span></p>` : ''}
       <div class="near">${umgebung(x, z, titel)}</div>`;
     feld.hidden = false; feld.scrollTop = 0;
     inhalt.querySelectorAll('.linkish').forEach((b) => b.addEventListener('click', () => { const p = { x: +b.dataset.x, z: +b.dataset.z }; fliege({ ...p, d: 170, neigung: 30 }); zeige(p.x, p.z, b.textContent); }));
