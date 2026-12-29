@@ -1,4 +1,4 @@
-// Suche: kuratierte Orte zuerst, dann Photon (OSM) innerhalb des Gemeindegebiets.
+// Suche: Orte aus den eigenen Daten zuerst, dann Photon (OSM) innerhalb des Gemeindegebiets.
 import { BBOX, PHOTON_URL, normalize, escapeHtml, fetchJson, inBbox } from './config.js';
 
 const KIND_DE = {
@@ -32,8 +32,10 @@ export function initSearch({ input, list, places, onSelect }) {
 
   const localMatches = (q) => {
     const nq = normalize(q);
-    return places.filter((p) => [p.name, ...(p.aliases || [])].some((n) => normalize(n).includes(nq)))
-      .map((p) => ({ name: p.name, kind: p.kind, sub: 'Sehenswert in Schneverdingen', lngLat: [p.lon, p.lat], zoom: p.zoom, local: true }));
+    // Reihenfolge: Name beginnt so, dann ein Wort im Namen, dann irgendwo; Sehenswertes jeweils zuerst
+    const rang = (p) => Math.min(...[p.name, ...(p.aliases || [])].map((n) => { const t = normalize(n), i = t.indexOf(nq); return i < 0 ? 9 : i === 0 ? 0 : /[^a-z0-9]/.test(t[i - 1]) ? 1 : nq.length > 3 ? 2 : 9; }));
+    return places.map((p, i) => [rang(p), i, p]).filter(([r]) => r < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 8).map(([, , p]) => p)
+      .map((p) => ({ name: p.name, kind: p.kind, sub: p.sub ?? 'Sehenswert in Schneverdingen', lngLat: [p.lon, p.lat], zoom: p.zoom, local: true }));
   };
 
   const photon = async (q) => {

@@ -244,6 +244,17 @@ function ausAdresse() {
   return p.length === 5 && p.every(Number.isFinite) ? { x: p[0], z: p[1], d: Math.max(14, p[2]), blick: p[3], neigung: p[4] } : null;
 }
 
+/** Suchliste ohne Netz: Sehenswertes, dann Geschäfte und Einrichtungen, Straßen, Ortsteile und Haltestellen aus karte.json. */
+function suchliste(orte, daten) {
+  const liste = [...orte], da = new Set(orte.map((o) => o.name.toLowerCase()));
+  const dazu = (name, kind, sub, x, z, zoom) => { const k = name.toLowerCase(); if (da.has(k)) return; da.add(k); const [lon, lat] = grad(x, z); liste.push({ name, kind, sub, lon, lat, zoom }); };
+  for (const [name, g, , x, z] of daten.poi) if (g !== 0) dazu(name, daten.gruppen[g], '', x, z, 18);
+  for (const s of daten.strassen) { const m = 1 + 3 * Math.floor((s.length - 1) / 6); dazu(s[0], 'Straße', '', s[m], s[m + 1], 17); }
+  for (const [name, , x, z] of daten.orte) dazu(name, 'Ortsteil', '', x, z, 15.5);
+  for (const [name, g, , x, z] of daten.poi) if (g === 0) dazu(name, 'Haltestelle', '', x, z, 18);
+  return liste;
+}
+
 try {
   melde('Schneverdingen wird geladen …');
   const json = async (n) => (await fetch(url(n))).json();
@@ -269,7 +280,7 @@ try {
   initKlick(gebaeude, info, bearbeiten);
   const karte = kartenErsatz();
 
-  initSearch({ input: $('search-input'), list: $('search-results'), places: orte, onSelect: (r) => {
+  initSearch({ input: $('search-input'), list: $('search-results'), places: suchliste(orte, daten), onSelect: (r) => {
     const [x, z] = ort(...r.lngLat), g = welt.grenzen; let d = THREE.MathUtils.clamp(170 * 2 ** (18 - (r.zoom || 17.5)), 170, 1500);
     if (r.extent && !['Adresse', 'Gebäude'].includes(r.kind)) { const a = ort(r.extent[0], r.extent[1]), b = ort(r.extent[2], r.extent[3]); d = THREE.MathUtils.clamp(Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.1, 170, 1800); }
     fliege({ x: THREE.MathUtils.clamp(x, g.x0, g.x1), z: THREE.MathUtils.clamp(z, g.z0, g.z1), d, neigung: 32 });
