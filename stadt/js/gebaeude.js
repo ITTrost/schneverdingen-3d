@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { grad } from './geo.js';
 import { oeffnungen, turm, giebelpferde } from './wahrzeichen.js';
-import { neubau, anbauten, plaetze, grundrisse, imVieleck } from './neubau.js';
+import { neubau, anbauten, wandstuecke, plaetze, grundrisse, imVieleck } from './neubau.js';
 
 const M = 0.02, STOFF = { klinker: 0, putz: 1, holz: 4, feldstein: 5, fachwerk: 6 };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -107,7 +107,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
   // ---------------------------------------------------------------- Aussehen anwenden
   function zuruecksetzen(o, bi) {
     const s = alt.get(o)?.get(bi); if (!s) return;
-    for (const [arr, von, kopie] of s.kopien) arr.set(kopie, von);
+    for (const [arr, von, kopie] of s.kopien.reverse()) arr.set(kopie, von);
     for (const m of s.netze) { m.parent?.remove(m); m.geometry.dispose(); if (m.userData.eigenesMaterial) { stoffe.schilder.delete(m.material); m.material.map?.dispose(); m.material.dispose(); } }
     alt.get(o).delete(bi);
   }
@@ -129,9 +129,11 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
       if (walm) for (let v = f.v0; v < f.v1; v++) { if (f.wand) P[v * 4 + 1] = Math.min(P[v * 4 + 1], (f.grund + bis) / M); else P.copyWithin(v * 4, f.v0 * 4, f.v0 * 4 + 3); }
     }
     const spitzen = []; for (const f of F) if (f.m === 2 && !f.steil) for (let v = f.v0; v < f.v1; v++) spitzen.push([P[v * 4] * M, P[v * 4 + 1] * M, P[v * 4 + 2] * M]);
-    const waende = F.filter((f) => f.wand && f.u1 - f.u0 > 0.8), y0 = Math.min(...waende.map((f) => f.grund));
+    const U0 = (v, k) => a.uv0.array[v * 2 + k] / 100, waende = F.filter((f) => f.wand && f.u1 - f.u0 > 0.8), y0 = Math.min(...waende.map((f) => f.grund));
     if (!waende.length) { fertig(); return; }
 
+    // Wand über Blickrichtung und einen Punkt in ihrer Mitte finden
+    const wandBei = (w) => { const nah = (f) => Math.hypot(f.x0 + f.dx * (f.u0 + f.u1) / 2 + o.t.x - w.bei[0], f.z0 + f.dz * (f.u0 + f.u1) / 2 + o.t.z - w.bei[1]), dreh = (f) => Math.abs(((Math.atan2(f.nx, -f.nz) * 180 / Math.PI - w.richtung + 540) % 360 + 360) % 360 - 180), f = waende.filter((x) => dreh(x) < 15).sort((x, y) => nah(x) - nah(y))[0]; return f && nah(f) < 3 ? f : null; };
     // eingebaute Fenster, Türen, Läden dieses Gebäudes einsammeln
     const mein = {}, suche = e.neubau || e.weg ? F.filter((f) => f.steil).map((f) => ({ ...f, wand: true })) : waende;
     for (const [n, t] of Object.entries(o.teile)) if (n !== 'markise') { mein[n] = []; for (let i = 0; i < t.P.length / 4; i++) { const f = gehoert(suche, t.P[i * 4] * M, t.P[i * 4 + 2] * M); if (f && t.P[i * 4 + 1] * M > f.grund - 1 && t.P[i * 4 + 1] * M < f.grund + f.oben) mein[n].push(i); } }
@@ -160,7 +162,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
       markiseWeg(); for (const [n, L] of Object.entries(mein)) L.forEach((i) => weg(n, i));
       for (let v = b.v0; v < b.v1; v++) P[v * 4 + 1] -= 3000;
       if (e.weg) { fertig(); return; }
-      flaechenFuerSchilder = neubau(e, y0, { X: o.t.x, Z: o.t.z, dazu, neu, an, o, stoffe, welt }); schilder([]); if (e.anbau) anbauten(e.anbau, flaechenFuerSchilder, y0, { dazu, stoffe }); fertig(); return;
+      flaechenFuerSchilder = neubau(e, y0, { X: o.t.x, Z: o.t.z, dazu, neu, an, o, stoffe, welt }); schilder([]); if (e.anbau) anbauten(e.anbau, flaechenFuerSchilder, y0, { dazu, stoffe, X: o.t.x, Z: o.t.z }); fertig(); return;
     }
 
     // Läden
@@ -176,13 +178,26 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     if (l.rahmen) for (const i of mein.laden || []) { const t = o.teile.laden; merke(t.C, i * 4, i * 4 + 4); t.C.set(rgb(l.rahmen), i * 4); }
     if (l.markise && fronten.length && l.modus !== 'aus') { if (l.modus !== 'rundum') markiseWeg(); neu(o.nah, l.streifen === false ? welt.markise : gestreift(welt), fronten.map((x) => ({ ...x, c: rgb(l.markise) })), stoffe.stein, true); }
 
+    // Einzelne Hausseiten: eigene Farbe, Verkleidung ab einer Höhe, Fenster und Türen an festen Stellen
+    const einzeln = new Set(), stueck = [];
+    for (const w of e.waende || []) {
+      const f = wandBei(w); if (!f) continue;
+      if (w.wand) male(f, w.wand.farbe, STOFF[w.wand.material]);
+      for (const t of w.flaechen || []) stueck.push([f, t]);
+      if (!w.fenster && !w.laden && !w.tueren) continue; einzeln.add(f);
+      for (const n of ['fen', 'tuer', 'laden']) for (const i of mein[n] || []) { const t = o.teile[n]; if (gehoert([f], t.P[i * 4] * M, t.P[i * 4 + 2] * M)) weg(n, i); }
+      if ((mein.laden || []).length) markiseWeg();
+      for (const [L, form, wirft] of [[w.fenster, welt.fenster], [w.tueren, welt.tuer], [w.laden, welt.front, true]]) { const liste = (L || []).flatMap((x) => x.u.map((u) => an(f, f.u0 + u, x.y ?? 0.1, x.b, x.h, x.farbe ? rgb(x.farbe) : rahmen))); neu(o.nah, form, liste, stoffe.rahmen, wirft); if (form !== welt.tuer) neu(o.glas, welt.scheibe, liste, stoffe.glas); }
+    }
+    if (stueck.length) wandstuecke(stueck, (f, v) => [U0(v, 0), U0(v, 1)], { dazu, stoffe });
+
     // Fenster
     const eigen = fe.art !== 'keine' && fe.abstand || fe.breite || fe.art === 'lichtband' || fe.art === 'kirche' && !(mein.fen || []).length || l.modus === 'aus' && mein.laden?.length || walm;
     if (fe.art === 'keine' || eigen) { (mein.fen || []).forEach((i) => weg('fen', i)); if (l.modus === 'rundum' || fe.art === 'keine') (mein.tuer || []).forEach((i) => weg('tuer', i)); } else if (fe.rahmen) for (const i of mein.fen || []) { const t = o.teile.fen; merke(t.C, i * 4, i * 4 + 4); t.C.set(rahmen, i * 4); }
     if (eigen && fe.art !== 'keine') {
       const art = { kirche: [4.2, 1.2, 3.4, 2.2, 99], lichtband: [3.4, 3, 0.9, 2.4, 99] }[fe.art] || [{ eng: 1.35, weit: 5.4 }[fe.abstand] || 2.7, 0, 1.3, 0.95, 2.8], liste = [], ab = fronten.length ? 3.5 : 0;
       const breite = art[1] || Math.min(art[0] * (fe.breite || 0.42), 6.2);
-      for (const f of waende) { const br = f.u1 - f.u0, m = Math.floor((br - 0.5) / art[0]) || (br > breite + 0.8 ? 1 : 0); for (let y = ab + art[3]; y < f.oben; y += art[4]) for (let i = 0; i < m; i++) { const u = f.u0 + br * (i + 0.5) / m; if (y > f.unten && passt(f, u, y, breite + 0.3, art[2] + 0.2)) liste.push(an(f, u, y, breite, art[2], rahmen)); } }
+      for (const f of waende) { if (einzeln.has(f)) continue; const br = f.u1 - f.u0, m = Math.floor((br - 0.5) / art[0]) || (br > breite + 0.8 ? 1 : 0); for (let y = ab + art[3]; y < f.oben; y += art[4]) for (let i = 0; i < m; i++) { const u = f.u0 + br * (i + 0.5) / m; if (y > f.unten && passt(f, u, y, breite + 0.3, art[2] + 0.2)) liste.push(an(f, u, y, breite, art[2], rahmen)); } }
       neu(o.nah, welt.fenster, liste, stoffe.rahmen); neu(o.glas, welt.scheibe, liste, stoffe.glas);
     }
 
@@ -196,12 +211,12 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     if (e.ergaenzt) extra = neubau({ ...e, neubau: e.ergaenzt }, y0, { X: o.t.x, Z: o.t.z, dazu, neu, an, o, stoffe, welt });
     schilder(l.schild ? [{ text: l.schild, farbe: l.schildFarbe, textFarbe: l.textFarbe, richtung: l.richtung }] : []);
     function schilder(vorweg) { for (const t of [...vorweg, ...(e.schilder || [])]) {
-      const f = richtung(t.richtung, t.nr, t.teil), w = t.breite || Math.min((f.u1 - f.u0) * 0.85, 0.6 + t.text.length * 0.3), h = t.hoehe2 || 0.42;
+      const f = (t.bei && wandBei(t)) || richtung(t.richtung, t.nr, t.teil), w = t.breite || Math.min((f.u1 - f.u0) * 0.85, 0.6 + t.text.length * 0.3), h = t.hoehe2 || 0.42;
       const k = t.farbe === 'ohne' ? new THREE.PlaneGeometry(w, h) : new THREE.BoxGeometry(w, h, 0.06), u = (f.u0 + f.u1) / 2 + (t.versatz || 0), ab = (t.abstand ?? 0.1) + (walm ? (e.dach.ueberstand ?? 0.5) : 0) * (t.hoehe > bis ? 1 : 0);
       k.rotateY(Math.atan2(f.nx, f.nz)); k.translate(f.x0 + f.dx * u + f.nx * ab, y0 + (t.hoehe ?? (e.laden?.markise ? 3.3 : 3.05)), f.z0 + f.dz * u + f.nz * ab);
       dazu(schildNetz(k, t.text, t.farbe || '#2b2b2b', t.textFarbe || '#ffffff', w / h));
     } }
-    if (e.anbau) anbauten(e.anbau, waende, y0, { dazu, stoffe });
+    if (e.anbau) anbauten(e.anbau, waende, y0, { dazu, stoffe, X: o.t.x, Z: o.t.z });
     if (e.oeffnungen) oeffnungen(e.oeffnungen, { waende, an, passt, neu, o, stoffe });
     if (e.turm) turm(e.turm, { grund: y0, x: e.turm.x - o.t.x, z: e.turm.z - o.t.z, dazu, neu, o, stoffe, schild: (g, bild) => schildNetz(g, '', '#000', '#fff', 1, bild) });
     if (e.giebelpferde && spitzen.length) { const h = Math.max(...spitzen.map((p) => p[1])), L = spitzen.filter((p) => p[1] > h - 0.15); let b = null; for (const p of L) for (const q of L) { const d = Math.hypot(p[0] - q[0], p[2] - q[2]); if (!b || d > b[0]) b = [d, p, q]; } if (b[0] > 1) giebelpferde([b[1], b[2]], { dazu }); }

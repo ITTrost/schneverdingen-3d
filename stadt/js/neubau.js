@@ -100,12 +100,24 @@ function anbau(S, L, y0, a) {
 }
 
 /** Anbauten an vorhandene Wände des amtlichen Modells: { art, richtung, … }. */
-export function anbauten(liste, waende, y0, { dazu, stoffe }) {
+export function anbauten(liste, waende, y0, { dazu, stoffe, X, Z }) {
   const S = new Netz();
-  for (const a of liste) for (const f of waende) {
+  for (const a of liste) if (a.linie) anbau(S, a.linie.map(([x, z]) => [x - X, z - Z]), y0, a);  // feste Linie statt Wandrichtung
+  for (const a of liste) if (!a.linie) for (const f of waende) {
     if (a.teil !== undefined && !Array.isArray(a.teil) && f.teil !== a.teil) continue;
     const r = Math.atan2(f.nx, -f.nz) * 180 / Math.PI; if (a.richtung !== undefined && Math.abs(((r - a.richtung + 540) % 360 + 360) % 360 - 180) > 12) continue; if (f.unten > 1.5 || f.u1 - f.u0 < (a.ab || 3)) continue;
     const p = (u) => [f.x0 + f.dx * u, f.z0 + f.dz * u]; anbau(S, [p(f.u0), p(f.u1)], y0, a);
+  }
+  if (S.P.length) dazu(new THREE.Mesh(S.form(), stoffe.haus));
+}
+
+/** Verkleidung auf amtlichen Wänden: Stück zwischen den Höhen 'ab' und 'bis' in eigenem Material, z. B. Holz im Giebel. */
+export function wandstuecke(liste, uv, { dazu, stoffe }) {
+  const S = new Netz(), kappe = (L, k, a, s) => { const R = []; L.forEach((p, i) => { const q = L[(i + 1) % L.length], pi = (p[a] - k) * s >= 0, qi = (q[a] - k) * s >= 0; if (pi) R.push(p); if (pi !== qi) { const t = (k - p[a]) / (q[a] - p[a]); R.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); return R; };
+  for (const [f, w] of liste) for (const d of f.dreiecke) {
+    let L = d.map((v) => uv(f, v)); L = kappe(L, w.ab ?? -9, 1, 1); L = kappe(L, w.bis ?? 99, 1, -1); if (w.bereich) { L = kappe(L, f.u0 + w.bereich[0], 0, 1); L = kappe(L, f.u0 + w.bereich[1], 0, -1); } if (L.length < 3) continue;
+    const F = L.reduce((s, p, i) => { const q = L[(i + 1) % L.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0); if (F < 0) L.reverse(); const o = w.vor ?? 0.02;
+    S.flaeche(L.map(([u, y]) => [f.x0 + f.dx * u + f.nx * o, f.grund + y, f.z0 + f.dz * u + f.nz * o]), L, farbe(w.farbe, w.material || 'holz'));
   }
   if (S.P.length) dazu(new THREE.Mesh(S.form(), stoffe.haus));
 }
