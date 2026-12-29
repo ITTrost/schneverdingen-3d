@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { grad } from './geo.js';
 import { oeffnungen, turm, giebelpferde } from './wahrzeichen.js';
 import { ueberdachungen } from './ueberdachung.js';
+import { neubauten } from './neubauten.js';
 import { neubau, anbauten, wandstuecke, plaetze, grundrisse, imVieleck } from './neubau.js';
 
 const M = 0.02, STOFF = { klinker: 0, putz: 1, holz: 4, feldstein: 5, fachwerk: 6 };
@@ -14,10 +15,11 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
   const akten = new Map(), alt = new Map(), strahl = new THREE.Raycaster();
   const kachelVon = (k) => { const o = welt.kacheln.get(k); return o?.gruppe && o.haus ? o : null; };
 
-  let daecher = {};
+  let daecher = {}, neue = {};
   const dachListe = fetch(url('dach.json')).then((r) => r.json()).then((d) => { daecher = d; }).catch((e) => console.warn('dach.json nicht geladen', e));
+  const neueListe = fetch(url('neubauten.json')).then((r) => r.json()).then((d) => { neue = d; }).catch((e) => console.warn('neubauten.json nicht geladen', e));
   const ready = fetch(url('../landmarks.json')).then((r) => r.json()).then((d) => { marken = new Map(d.gebaeude.map((g) => [g.id, g])); platzListe = d.plaetze || []; })
-    .catch((e) => console.warn('landmarks.json nicht geladen', e)).then(() => dachListe);
+    .catch((e) => console.warn('landmarks.json nicht geladen', e)).then(() => Promise.all([dachListe, neueListe]));
 
   /** Sachdaten (Adresse, Funktion, Dachform, Höhe) einer Kachel. */
   function akte(k) {
@@ -131,7 +133,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     const male = (f, farbe, m) => { const c = farbe && rgb(farbe); for (let v = f.v0; v < f.v1; v++) { if (c) C.set(c, v * 4); if (m !== undefined) C[v * 4 + 3] = m; } };
     for (const f of F) {
       if (f.wand) { let w = e.wand; for (const t of e.teile || []) if (f.oben > (t.ab ?? t.abHoehe - 8)) w = t.wand; male(f, w?.farbe, STOFF[w?.material]); }
-      if (f.dach && f.m === 2) male(f, e.dach?.farbe, { reet: 7, holz: 8 }[e.dach?.material]); else if (f.dach && (e.dach?.flach || e.dach?.farbe)) male(f, e.dach.flach || e.dach.farbe);
+      if (f.dach && f.m === 2) male(f, e.dach?.farbe, { reet: 7, holz: 8, glatt: 3 }[e.dach?.material]); else if (f.dach && (e.dach?.flach || e.dach?.farbe)) male(f, e.dach.flach || e.dach.farbe);
       if (f.steil && f.m === 2 && e.dach?.helm) male(f, e.dach.helm);
       if (f.traufe && (e.dach?.traufe || e.dach?.farbe)) male(f, e.dach.traufe || e.dach.farbe);
       if (walm) for (let v = f.v0; v < f.v1; v++) { if (f.wand) P[v * 4 + 1] = Math.min(P[v * 4 + 1], (f.grund + bis) / M); else P.copyWithin(v * 4, f.v0 * 4, f.v0 * 4 + 3); }
@@ -173,6 +175,12 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
       flaechenFuerSchilder = neubau(e, y0, { X: o.t.x, Z: o.t.z, dazu, neu, an, o, stoffe, welt }); schilder([]); if (e.anbau) anbauten(e.anbau, flaechenFuerSchilder, y0, { dazu, stoffe, X: o.t.x, Z: o.t.z }); fertig(); return;
     }
 
+    // Gebäudeteile innerhalb eines Vielecks: eigene Dach- und Wandfarbe, auf Wunsch ohne Fenster
+    for (const b of e.bereiche || []) {
+      for (const f of F) { let x = 0, z = 0; for (let v = f.v0; v < f.v1; v++) { x += P[v * 4]; z += P[v * 4 + 2]; } const n = f.v1 - f.v0; if (!imVieleck(b.flaeche, x / n * M + o.t.x, z / n * M + o.t.z, 0.3)) continue; if (f.wand && b.wand) male(f, b.wand.farbe, STOFF[b.wand.material]); if ((f.dach || f.traufe) && b.dach) male(f, b.dach.farbe, f.dach ? { pfannen: 2, glatt: 3 }[b.dach.material] : undefined); }
+      if (b.ohneFenster) for (const [n, t] of Object.entries(o.teile)) if (n !== 'markise') for (let i = 0; i < t.P.length / 4; i++) { if (imVieleck(b.flaeche, t.P[i * 4] * M + o.t.x, t.P[i * 4 + 2] * M + o.t.z, 0.6)) weg(n, i); }
+    }
+
     // Läden
     const l = e.laden || {}, fe = typeof e.fenster === 'object' ? e.fenster : { art: e.oeffnungen && e.fenster === 'kirche' ? 'keine' : e.fenster }, rahmen = fe.rahmen ? rgb(fe.rahmen) : [237, 237, 232];
     let fronten = (mein.laden || []).map((i) => { const t = o.teile.laden; return { x: t.P[i * 4] * M, y: t.P[i * 4 + 1] * M, z: t.P[i * 4 + 2] * M, w0: t.P[i * 4 + 3] / 32767 * Math.PI, b: t.D[i * 4] / 40, h: t.D[i * 4 + 1] / 40, c: rahmen, D: t.D[i * 4 + 2] }; });
@@ -199,6 +207,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
       if ((mein.laden || []).length) markiseWeg();
       for (const [L, form, wirft] of [[w.fenster, welt.fenster], [w.tueren, welt.tuer], [w.laden, welt.front, true]]) { const liste = (L || []).flatMap((x) => x.u.map((u) => an(f, f.u0 + u, x.y ?? 0.1, x.b, x.h, x.farbe ? rgb(x.farbe) : rahmen))); neu(o.nah, form, liste, stoffe.rahmen, wirft); if (form !== welt.tuer) neu(o.glas, welt.scheibe, liste, stoffe.glas); }
     }
+    const ohne = (f) => (e.bereiche || []).find((b) => b.ohneFenster && imVieleck(b.flaeche, f.x0 + f.dx * (f.u0 + f.u1) / 2 + o.t.x, f.z0 + f.dz * (f.u0 + f.u1) / 2 + o.t.z, 0.3));
     if (stueck.length) wandstuecke(stueck, (f, v) => [U0(v, 0), U0(v, 1)], { dazu, stoffe });
 
     // Fenster
@@ -207,7 +216,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     if (eigen && fe.art !== 'keine') {
       const art = { kirche: [4.2, 1.2, 3.4, 2.2, 99], lichtband: [3.4, 3, 0.9, 2.4, 99] }[fe.art] || [{ eng: 1.35, weit: 5.4 }[fe.abstand] || 2.7, 0, 1.3, 0.95, 2.8], liste = [], ab = fronten.length ? 3.5 : 0;
       const breite = art[1] || Math.min(art[0] * (fe.breite || 0.42), 6.2);
-      for (const f of waende) { if (einzeln.has(f)) continue; const br = f.u1 - f.u0, m = Math.floor((br - 0.5) / art[0]) || (br > breite + 0.8 ? 1 : 0); for (let y = ab + art[3]; y < f.oben; y += art[4]) for (let i = 0; i < m; i++) { const u = f.u0 + br * (i + 0.5) / m; if (y > f.unten && passt(f, u, y, breite + 0.3, art[2] + 0.2)) liste.push(an(f, u, y, breite, art[2], rahmen)); } }
+      for (const f of waende) { if (einzeln.has(f)) continue; const leer = ohne(f); if (leer) { const n = Math.floor((f.u1 - f.u0 - 1) / 3.2); if (leer.lichtband && f.oben > 5) for (let i = 0; i < n; i++) { const u = f.u0 + (f.u1 - f.u0) * (i + 0.5) / n; if (passt(f, u, f.oben - 1.7, 2.7, 1)) liste.push(an(f, u, f.oben - 1.7, 2.7, 0.95, rahmen)); } continue; } const br = f.u1 - f.u0, m = Math.floor((br - 0.5) / art[0]) || (br > breite + 0.8 ? 1 : 0); for (let y = ab + art[3]; y < f.oben; y += art[4]) for (let i = 0; i < m; i++) { const u = f.u0 + br * (i + 0.5) / m; if (y > f.unten && passt(f, u, y, breite + 0.3, art[2] + 0.2)) liste.push(an(f, u, y, breite, art[2], rahmen)); } }
       neu(o.nah, welt.fenster, liste, stoffe.rahmen); neu(o.glas, welt.scheibe, liste, stoffe.glas);
     }
 
@@ -286,7 +295,9 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
   }
 
   // ---------------------------------------------------------------- Schnittstelle
-  welt.beiKachel = (o) => { plaetze(platzListe, o, welt, platzStoff); if (!o.haus) return; if (daecher[o.t.k]) ueberdachungen(o, new Set(daecher[o.t.k]), marken, stoffe.haus); for (const [id, e] of marken) { const bi = o.ids.indexOf(id); if (bi >= 0) try { wendeAn(o, bi, e); } catch (x) { console.error('Gestaltung', id, x); } } };
+  // Bäume, die in den Messdaten noch auf dem Bauplatz stehen
+  const platzFrei = (o, V) => plaetze((V || []).map((flaeche) => ({ flaeche, art: 'frei', ohneBaeume: true })), o, welt, platzStoff);
+  welt.beiKachel = (o) => { if (neue[o.t.k]) platzFrei(o, neubauten(o, neue[o.t.k], welt, stoffe)); plaetze(platzListe, o, welt, platzStoff); if (!o.haus) return; if (daecher[o.t.k]) ueberdachungen(o, new Set(daecher[o.t.k]), marken, stoffe.haus); for (const [id, e] of marken) { const bi = o.ids.indexOf(id); if (bi >= 0) try { wendeAn(o, bi, e); } catch (x) { console.error('Gestaltung', id, x); } } };
   welt.beiEntladen = (o) => { alt.delete(o); if (glanz && glanz.parent === o.gruppe) glanz = null; };
   let letzter = null;
   return {

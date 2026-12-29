@@ -127,15 +127,16 @@ export function wandstuecke(liste, uv, { dazu, stoffe }) {
 /** Baut alle Teile und gibt die Wände zurück (für Schilder). X, Z = Kachelmitte, y0 = Bodenhöhe. */
 export function neubau(e, y0, { X, Z, dazu, neu, an, o, stoffe, welt }) {
   // Teile ohne eigene Farbe nehmen die des Hauses, so wirkt auch der Bearbeitungsmodus
+  let yb = y0;                                                      // Boden des Teils: 'grund', das Gelände an den Punkten 'boden' oder der des Hauses
   const teile = e.neubau.map((t) => ({ ...t, wand: { material: 'putz', farbe: '#e5e2da', ...e.wand, ...t.wand }, dach: { ...t.dach, farbe: t.dach?.farbe || e.dach?.farbe } }));
   const S = new Netz(), alle = [], fen = [], lad = [];
   const wand = (seite, a, b, umriss, teil) => { // umriss = [[u, y], …] gegen den Uhrzeigersinn, unten beginnend
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, w = { ...teil.wand, ...(teil.seiten || {})[seite] }, von = teil.von || 0;
-    const e = ([u, y]) => [a[0] + dx * u, y0 + y, a[1] + dz * u], unten = von ? von : -2, oben = Math.max(...umriss.map((p) => p[1]));
+    const e = ([u, y]) => [a[0] + dx * u, yb + y, a[1] + dz * u], unten = von ? von : -2, oben = Math.max(...umriss.map((p) => p[1]));
     const U = umriss.map(([u, y]) => [u, y <= von + 1e-6 ? unten : y]), so = teil.sockel;
     if (so && !von) { S.flaeche([[0, unten], [l, unten], [l, so.bis], [0, so.bis]].map(e), [[0, unten], [l, unten], [l, so.bis], [0, so.bis]], farbe(so.farbe, so.material)); const V = U.map(([u, y]) => [u, y === unten ? so.bis : y]); S.flaeche(V.map(e), V, farbe(w.farbe, w.material)); } else if (w.ab) { for (const [s, c] of [[-1, teil.wand], [1, w]]) { const V = ueberHoehe(U, w.ab, s); if (V.length > 2) S.flaeche(V.map(e), V, farbe(c.farbe, c.material)); } } else S.flaeche(U.map(e), U, farbe(w.farbe, w.material));
     const drin = (x, y) => umriss.every((p, i) => { const q = umriss[(i + 1) % umriss.length]; return (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) >= -1e-3; });
-    const f = { x0: a[0], z0: a[1], dx, dz, nx: -dz, nz: dx, u0: 0, u1: l, unten: von, oben, grund: y0, drin, seite, teil: teile.indexOf(teil), wand: true }; alle.push(f);
+    const f = { x0: a[0], z0: a[1], dx, dz, nx: -dz, nz: dx, u0: 0, u1: l, unten: von, oben, grund: yb, drin, seite, teil: teile.indexOf(teil), wand: true }; alle.push(f);
     for (const [liste, ziel, vor] of [[teil.fenster, fen, 'Fenster'], [teil.laden, lad, 'Läden']]) for (const x of liste || []) {
       if (x.seite !== undefined && ![].concat(x.seite).some((s) => String(s) === String(seite))) continue;
       const rand = x.rand ?? 0.5, br = l - 2 * rand, n = x.u ? x.u.length : x.anzahl || Math.floor((br + 0.05) / x.abstand) || (br > x.b ? 1 : 0), g = x.voll ? br / n - 0.12 : x.b;
@@ -143,8 +144,9 @@ export function neubau(e, y0, { X, Z, dazu, neu, an, o, stoffe, welt }) {
     }
     return f;
   };
-  const hoehe = (y) => y0 + y;
+  const hoehe = (y) => yb + y;
   for (const t of teile) {
+    yb = t.grund ?? (t.boden ? t.boden.reduce((s, p) => s + welt.hoehe(...p), 0) / t.boden.length - o.gruppe.position.y : y0);
     const dm = t.dach?.material || (t.first ? 'pfannen' : 'glatt'), dc = farbe(t.dach?.farbe || '#6a6a68', dm), rc = farbe(t.dach?.rand || '#e8e6e0', 'glatt'), von = t.von || 0;
     let linien = {};
     if (t.block) {
@@ -175,7 +177,7 @@ export function neubau(e, y0, { X, Z, dazu, neu, an, o, stoffe, welt }) {
       else for (const [o1, y1, o2, y2] of [[-ue, t.traufe - ue * f1, fb, t.first], [tief + ue, th - ue * f2, fb, t.first]]) { const a = punkt(o1, y1, i, s * ug), b = punkt(o2, y2, i, s * ug), l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); S.flaeche([[a[0], a[1] - 0.22, a[2]], [b[0], b[1] - 0.22, b[2]], b, a], [[0, 0], [l, 0], [l, 0.2], [0, 0.2]], rc); } // Ortgang
       linien = { v: L, h: B.slice().reverse(), l: [B[0], L[0]], r: [L[n - 1], B[n - 1]] };
     }
-    for (const a of t.anbau || []) for (const s of [].concat(a.seite ?? (t.block ? 'rundum' : 'v'))) if (linien[s]) anbau(S, linien[s], y0, a);
+    for (const a of t.anbau || []) for (const s of [].concat(a.seite ?? (t.block ? 'rundum' : 'v'))) if (linien[s]) anbau(S, linien[s], yb, a);
   }
   // Normalen: Material ist beidseitig, deshalb genügt die Reihenfolge der Ecken
   dazu(new THREE.Mesh(S.form(), stoffe.haus));

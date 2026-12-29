@@ -10,7 +10,7 @@ export function ueberdachungen(o, ids, marken, stoff) {
   const g = o.haus.geometry, a = g.attributes, P = a.position.array, N = a.normal.array, C = a.color.array, U = a.uv0.array, S = new Netz();
   for (let v = 0, n = P.length / 4; v < n;) {
     const bi = P[v * 4 + 3], v0 = v; while (v < n && P[v * 4 + 3] === bi) v++;
-    const id = o.ids[bi]; if (!ids.has(id) || marken.has(id)) continue;
+    const id = o.ids[bi]; if (!ids.has(id) || marken.has(id) && !marken.get(id).ueberdachung) continue;
     const wand = (i) => C[i * 4 + 3] !== 2 && C[i * 4 + 3] !== 3 && Math.abs(N[i * 4 + 1]) < 38, saeule = (i) => Math.round(P[i * 4] / 4) + ',' + Math.round(P[i * 4 + 2] / 4);
     const K = new Map(); let mx = 0, mz = 0;
     for (let i = v0; i < v; i++) if (wand(i)) { const k = saeule(i), s = K.get(k), y = P[i * 4 + 1]; if (s) { s.oben = Math.max(s.oben, y); s.unten = Math.min(s.unten, y); } else K.set(k, { x: P[i * 4], z: P[i * 4 + 2], oben: y, unten: y }); }
