@@ -23,5 +23,6 @@
   { "name": "Heide-Kiosk am Höpen", "kind": "Essen & Trinken", "lon": 9.806071, "lat": 53.1360713, "zoom": 18, "aliases": [] },
   { "name": "Schafstall Osterheide", "kind": "Heide", "lon": 9.8382018, "lat": 53.1164591, "zoom": 18, "aliases": [] },
   { "name": "Bienenzaun am Höpen", "kind": "Heide", "lon": 9.8012883, "lat": 53.1361125, "zoom": 18, "aliases": [] },
-  { "name": "Dorow GmbH", "kind": "Firma", "lon": 9.8048, "lat": 53.1231, "zoom": 18, "aliases": ["Dorow Heizung Lüftung Sanitär", "Heizung", "Sanitär", "Klempner", "Hoornsfeld 4", "celseo"] }
+  { "name": "Dorow GmbH", "kind": "Firma", "lon": 9.8048, "lat": 53.1231, "zoom": 18, "aliases": ["Dorow Heizung Lüftung Sanitär", "Heizung", "Sanitär", "Klempner", "Hoornsfeld 4", "celseo"] },
+  { "name": "BRESPA-Werk", "kind": "Firma", "lon": 9.81055, "lat": 53.12385, "zoom": 17, "aliases": ["Brespa", "DW Systembau", "Consolis", "Betonwerk", "Spannbetonwerk", "Stockholmer Straße 1"] }
 ]

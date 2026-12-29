@@ -45,13 +45,13 @@ export function plaetze(liste, o, welt, stoff) {
       if (bleibt.length < q.n) { for (const k of ['P', 'D', 'C']) { const r = new q[k].constructor(bleibt.length * 4); bleibt.forEach((i, j) => r.set(q[k].subarray(i * 4, i * 4 + 4), j * 4)); q[k] = r; } q.n = bleibt.length; }
     }
     if (art === 'frei') continue;
-    const typ = art === 'grau' ? 2 : art === 'sand' ? 3 : art === 'asphalt' ? 1 : 11;
+    const typ = art === 'grau' ? 2 : art === 'sand' ? 3 : art === 'asphalt' ? 1 : art === 'beton' ? 12 : art === 'hof' ? 13 : 11;
     const X = V.map((p) => p[0]), Z = V.map((p) => p[1]), [x0, x1, z0, z1] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)];
     const u0 = Math.max(x0, o.t.x - 500), u1 = Math.min(x1, o.t.x + 500), w0 = Math.max(z0, o.t.z - 500), w1 = Math.min(z1, o.t.z + 500); if (u0 >= u1 || w0 >= w1) continue;
     // 'fahrbahn': Asphalt in der Fläche wird graues Pflaster (Eintrag ans Ende der Liste, damit andere Flächen die Fahrbahn noch erkennen)
     if (art === 'fahrbahn') { if (o.weg) { const b = o.weg.geometry.attributes.position.data, A = b.array, J = o.weg.geometry.index.array; for (let i = 0; i < J.length; i += 3) { const t = [J[i] * 4, J[i + 1] * 4, J[i + 2] * 4]; if (t.every((k) => [1, 2, 6].includes(A[k + 3])) && imVieleck(V, t.reduce((n, k) => n + A[k], 0) / 150 + o.t.x, t.reduce((n, k) => n + A[k + 2], 0) / 150 + o.t.z)) for (const k of t) A[k + 3] = 2; } b.needsUpdate = true; } continue; }
     // Gehwege und Fußwege in der Fläche bekommen dasselbe Pflaster
-    if (o.weg && (typ === 11 || typ === 1)) { const b = o.weg.geometry.attributes.position.data, A = b.array; for (let i = 0; i < A.length; i += 4) if ((typ === 1 || ganz ? [0, 2, 3, 4, 5] : [0, 3, 5]).includes(A[i + 3]) && imVieleck(V, A[i] * 0.02 + o.t.x, A[i + 2] * 0.02 + o.t.z)) A[i + 3] = typ; b.needsUpdate = true; }
+    if (o.weg && [1, 11, 13].includes(typ)) { const b = o.weg.geometry.attributes.position.data, A = b.array; for (let i = 0; i < A.length; i += 4) if ((typ === 1 || typ === 13 || ganz ? [0, 2, 3, 4, 5] : [0, 3, 5]).includes(A[i + 3]) && imVieleck(V, A[i] * 0.02 + o.t.x, A[i + 2] * 0.02 + o.t.z)) A[i + 3] = typ; b.needsUpdate = true; }
     // 'ohneWege': Fußwege aus den Kartendaten entfallen, wo Pflaster, Stufen und Platten eigens gebaut sind
     if (o.weg && ohneWege) { const A = o.weg.geometry.attributes.position.data.array, x = o.weg.geometry.index, J = x.array; for (let i = 0; i < J.length; i += 3) { const q = [J[i] * 4, J[i + 1] * 4, J[i + 2] * 4]; if (![0, 3, 5, 11].includes(A[q[0] + 3])) continue; const m = q.reduce((n, k) => n + A[k], 0) / 150 + o.t.x, w = q.reduce((n, k) => n + A[k + 2], 0) / 150 + o.t.z; if (imVieleck(V, m, w)) J[i + 1] = J[i + 2] = J[i]; } x.needsUpdate = true; }
     // Fahrbahn aussparen: Zellen, die ganz auf Asphalt liegen, entfallen
@@ -61,9 +61,9 @@ export function plaetze(liste, o, welt, stoff) {
     const P = [], I = [], kappe = (L, a, k, s) => { const R = []; L.forEach((p, i) => { const q = L[(i + 1) % L.length], pi = (p[a] - k) * s >= 0, qi = (q[a] - k) * s >= 0; if (pi) R.push(p); if (pi !== qi) { const t = (k - p[a]) / (q[a] - p[a]); R.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); return R; };
     for (const d of THREE.ShapeUtils.triangulateShape(V.map((p) => new THREE.Vector2(...p)), [])) {
       const D = d.map((i) => V[i]), dx0 = Math.max(u0, Math.min(...D.map((p) => p[0]))), dx1 = Math.min(u1, Math.max(...D.map((p) => p[0])));
-      for (let x = Math.floor(dx0); x < dx1; x += F) {
+      for (let x = F > 1 ? Math.floor(dx0 / F) * F : Math.floor(dx0); x < dx1; x += F) {
         const S = kappe(kappe(D, 0, Math.max(x, u0), 1), 0, Math.min(x + F, u1), -1); if (S.length < 3) continue; const s0 = Math.max(w0, Math.min(...S.map((p) => p[1]))), s1 = Math.min(w1, Math.max(...S.map((p) => p[1])));
-        for (let z = Math.floor(s0); z < s1; z += F) { const T = kappe(kappe(S, 1, Math.max(z, w0), 1), 1, Math.min(z + F, w1), -1); if (T.length < 3 || T.every(aufStrasse) || (aus && T.every(([a, b]) => imVieleck(aus, a, b)))) continue; const q = P.length / 3; for (const [a, b] of T) P.push(a - o.t.x, welt.hoehe(a, b) - o.gruppe.position.y + (F < 1 ? 0.04 : 0.025), b - o.t.z); for (let i = 1; i < T.length - 1; i++) I.push(q, q + i + 1, q + i); }
+        for (let z = F > 1 ? Math.floor(s0 / F) * F : Math.floor(s0); z < s1; z += F) { const T = kappe(kappe(S, 1, Math.max(z, w0), 1), 1, Math.min(z + F, w1), -1); if (T.length < 3 || T.every(aufStrasse) || (aus && T.every(([a, b]) => imVieleck(aus, a, b)))) continue; const q = P.length / 3; for (const [a, b] of T) P.push(a - o.t.x, welt.hoehe(a, b) - o.gruppe.position.y + (F < 1 ? 0.04 : 0.025), b - o.t.z); for (let i = 1; i < T.length - 1; i++) I.push(q, q + i + 1, q + i); }
       }
     }
     if (!I.length) continue;
