@@ -42,5 +42,13 @@
   { "name": "Faustballplatz Osterwald", "kind": "Sport", "lon": 9.806666, "lat": 53.119949, "zoom": 17.3, "aliases": ["Faustball", "TV Jahn Faustball"] },
   { "name": "Studio TV Jahn", "kind": "Sport", "lon": 9.806862, "lat": 53.118438, "zoom": 17.8, "aliases": ["Fitnessstudio", "TV Jahn", "TV Jahn Schneverdingen", "Sportstudio"] },
   { "name": "Tennisplätze Osterwald", "kind": "Sport", "lon": 9.808433, "lat": 53.118562, "zoom": 17.5, "aliases": ["Tennis", "Tennisclub", "Tennisanlage"] },
-  { "name": "Beachfeld Osterwald", "kind": "Sport", "lon": 9.804237, "lat": 53.119489, "zoom": 18.5, "aliases": ["Beachvolleyball"] }
+  { "name": "Beachfeld Osterwald", "kind": "Sport", "lon": 9.804237, "lat": 53.119489, "zoom": 18.5, "aliases": ["Beachvolleyball"] },
+  { "name": "Kreuzung Am Markt", "kind": "Ortsteil", "lon": 9.787473, "lat": 53.118801, "zoom": 17.2, "aliases": ["Rotenburger Straße Ecke Verdener Straße", "Am Markt", "Marktkreuzung", "Hauptkreuzung"] },
+  { "name": "Rossmann", "kind": "Geschäft", "lon": 9.787387, "lat": 53.118999, "zoom": 18, "aliases": ["Drogerie", "Rossmann Schneverdingen", "Am Markt 6", "Von Poll Immobilien"] },
+  { "name": "Schuhhaus Dehning", "kind": "Geschäft", "lon": 9.786937, "lat": 53.118859, "zoom": 18, "aliases": ["Schuhe", "Dehning", "Am Markt 5"] },
+  { "name": "Heide-Apotheke", "kind": "Apotheke", "lon": 9.787746, "lat": 53.119006, "zoom": 18.2, "aliases": ["Apotheke", "Schulstraße 2"] },
+  { "name": "Kreissparkasse", "kind": "Bank", "lon": 9.787797, "lat": 53.118511, "zoom": 17.8, "aliases": ["Sparkasse", "Bank", "Am Markt 3"] },
+  { "name": "Intersport Lange", "kind": "Geschäft", "lon": 9.787123, "lat": 53.118444, "zoom": 18, "aliases": ["Sportgeschäft", "Intersport", "Am Markt 1"] },
+  { "name": "M-ONE", "kind": "Bistro & Bar", "lon": 9.786946, "lat": 53.118535, "zoom": 18, "aliases": ["M One", "MONE", "Restaurant", "Bar"] },
+  { "name": "City Grill", "kind": "Imbiss", "lon": 9.786633, "lat": 53.118591, "zoom": 18, "aliases": ["Döner", "Imbiss", "Pizza"] }
 ]

@@ -36,6 +36,22 @@ export function imVieleck(L, x, z, rand = 0) {
 /** Grundrisse aller Bauteile als Vielecke. */
 export const grundrisse = (teile) => teile.filter((t) => !t.netz).map((t) => t.block || [...t.zug, ...versetzt(t.zug, t.tiefe).reverse()]);
 
+/** 'raus': Fahrbahn, Gehwege, Striche und Laternen aus den Kartendaten im Vieleck entfernen, weil die Kreuzung eigens nachgezeichnet ist. */
+function schneide(V, o) {
+  const X = o.t.x, Z = o.t.z, K = V.map(([x, z]) => [(x - X) * 50, (z - Z) * 50]), s = (k, f) => f(...K.map((p) => p[k])), [x0, x1, z0, z1] = [s(0, Math.min), s(0, Math.max), s(1, Math.min), s(1, Math.max)]; if (x1 < -25000 || x0 > 25000 || z1 < -25000 || z0 > 25000) return;
+  const rand = (x, z) => { let d = 1e9; for (let i = 0, j = K.length - 1; i < K.length; j = i++) { const [ax, az] = K[i], [bx, bz] = K[j], l = (bx - ax) ** 2 + (bz - az) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l)); d = Math.min(d, Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az))); } return d; };
+  if (o.laternen) { const { P } = o.laternen; for (let i = 0; i < P.length; i += 4) if (imVieleck(K, P[i], P[i + 2])) P[i + 1] = -32000; }
+  if (!o.weg) return; const g = o.weg.geometry, A = g.attributes.position.data.array, J = g.index.array, neu = [], I = [], n = A.length / 4, C = (k) => (k < n ? [A[k * 4], A[k * 4 + 1], A[k * 4 + 2], A[k * 4 + 3]] : neu[k - n]);
+  const teile = (a, b, c) => { // Dreiecke am Rand halbieren, bis sie kleiner als einen halben Meter sind
+    const p = [a, b, c].map(C), mx = (p[0][0] + p[1][0] + p[2][0]) / 3, mz = (p[0][2] + p[1][2] + p[2][2]) / 3, r = Math.max(...p.map((q) => Math.hypot(q[0] - mx, q[2] - mz)));
+    if (mx + r < x0 || mx - r > x1 || mz + r < z0 || mz - r > z1) { I.push(a, b, c); return; } if (r < 16 || rand(mx, mz) > r) { if (!imVieleck(K, mx, mz)) I.push(a, b, c); return; }
+    const l = [0, 1, 2].map((i) => Math.hypot(p[i][0] - p[(i + 1) % 3][0], p[i][2] - p[(i + 1) % 3][2])), k = l.indexOf(Math.max(...l)), q = [a, b, c], [u, v, w] = [q[k], q[(k + 1) % 3], q[(k + 2) % 3]], [pu, pv] = [C(u), C(v)], m = n + neu.length; neu.push([(pu[0] + pv[0]) / 2, (pu[1] + pv[1]) / 2, (pu[2] + pv[2]) / 2, pu[3]].map(Math.round)); teile(u, m, w); teile(m, v, w);
+  };
+  for (let i = 0; i < J.length; i += 3) if (J[i] !== J[i + 1]) teile(J[i], J[i + 1], J[i + 2]);
+  const F = new A.constructor(A.length + neu.length * 4); F.set(A); neu.forEach((q, i) => F.set(q, A.length + i * 4)); const b = new THREE.InterleavedBuffer(F, 4);
+  g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('typ', new THREE.InterleavedBufferAttribute(b, 1, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
+}
+
 /** Pflasterflächen (data/landmarks.json, Feld 'plaetze'): Rasen zwischen Häusern und Gehweg durch Klinkerpflaster ersetzen. */
 export function plaetze(liste, o, welt, stoff) {
   for (const { flaeche: V, art, ohneBaeume, ganz, ohneWege, fein: F = 1, aus } of liste) {
@@ -45,6 +61,7 @@ export function plaetze(liste, o, welt, stoff) {
       if (bleibt.length < q.n) { for (const k of ['P', 'D', 'C']) { const r = new q[k].constructor(bleibt.length * 4); bleibt.forEach((i, j) => r.set(q[k].subarray(i * 4, i * 4 + 4), j * 4)); q[k] = r; } q.n = bleibt.length; }
     }
     if (art === 'frei') continue;
+    if (art === 'raus') { schneide(V, o); continue; }
     const typ = art === 'grau' ? 2 : art === 'sand' ? 3 : art === 'asphalt' ? 1 : art === 'beton' ? 12 : art === 'hof' ? 13 : art === 'rotkies' ? 14 : art === 'platten' ? 15 : { tartan: 16, kunstrasen: 17, rasen: 18, spielrasen: 19, tennis: 20, altrasen: 21 }[art] || 11;
     const X = V.map((p) => p[0]), Z = V.map((p) => p[1]), [x0, x1, z0, z1] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)];
     const u0 = Math.max(x0, o.t.x - 500), u1 = Math.min(x1, o.t.x + 500), w0 = Math.max(z0, o.t.z - 500), w1 = Math.min(z1, o.t.z + 500); if (u0 >= u1 || w0 >= w1) continue;

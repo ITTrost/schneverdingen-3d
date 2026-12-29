@@ -94,12 +94,12 @@ let stoff = null;
 /** Aufgemalte Linien: [{ b: Breite, farbe, L: [[x, z], …] }, …]; jedes Stück folgt dem Boden, die Kachel mit der Stückmitte zeichnet es. */
 export function feldlinien(o, liste, y) {
   const P = [], C = [], I = [], X = o.t.x, Z = o.t.z, f = new THREE.Color();
-  for (const { b, farbe, L } of liste) { f.set(farbe || '#eceee9');
+  for (const { b, b2 = b, farbe, L } of liste) { f.set(farbe || '#eceee9');
     for (let i = 1; i < L.length; i++) {
-      const [a, e] = [L[i - 1], L[i]], l = Math.hypot(e[0] - a[0], e[1] - a[1]); if (l < 1e-6) continue; const n = Math.max(1, Math.ceil(l / 2.5)), nx = -(e[1] - a[1]) / l * b / 2, nz = (e[0] - a[0]) / l * b / 2;
+      const [a, e] = [L[i - 1], L[i]], l = Math.hypot(e[0] - a[0], e[1] - a[1]); if (l < 1e-6) continue; const n = Math.max(1, Math.ceil(l / 2.5)), nx = -(e[1] - a[1]) / l / 2, nz = (e[0] - a[0]) / l / 2;
       for (let k = 0; k < n; k++) {
         const m = (k + 0.5) / n; if (Math.abs(a[0] + (e[0] - a[0]) * m - X) > 500 || Math.abs(a[1] + (e[1] - a[1]) * m - Z) > 500) continue; const q = P.length / 3;
-        for (const t of [k / n, (k + 1) / n]) for (const s of [-1, 1]) { const x = a[0] + (e[0] - a[0]) * t + nx * s - X, z = a[1] + (e[1] - a[1]) * t + nz * s - Z; P.push(x, y(x, z) + 0.035, z); C.push(f.r, f.g, f.b); } I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3);
+        for (const t of [k / n, (k + 1) / n]) for (const s of [-1, 1]) { const w = (b + (b2 - b) * t) * s, x = a[0] + (e[0] - a[0]) * t + nx * w - X, z = a[1] + (e[1] - a[1]) * t + nz * w - Z; P.push(x, y(x, z) + 0.035, z); C.push(f.r, f.g, f.b); } I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3);
       }
     } }
   if (!I.length) return;
