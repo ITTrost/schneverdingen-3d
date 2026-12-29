@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { grad } from './geo.js';
 import { oeffnungen, turm, giebelpferde } from './wahrzeichen.js';
 import { ueberdachungen } from './ueberdachung.js';
-import { neubauten } from './neubauten.js';
+import { neubauten, teileVon } from './neubauten.js';
 import { neubau, anbauten, wandstuecke, plaetze, grundrisse, imVieleck } from './neubau.js';
 
 const M = 0.02, STOFF = { klinker: 0, putz: 1, holz: 4, feldstein: 5, fachwerk: 6 };
@@ -15,9 +15,9 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
   const akten = new Map(), alt = new Map(), strahl = new THREE.Raycaster();
   const kachelVon = (k) => { const o = welt.kacheln.get(k); return o?.gruppe && o.haus ? o : null; };
 
-  let daecher = {}, neue = {};
+  let daecher = {}, neue = {}; const umbau = new Map(), eintrag = (id) => marken.get(id) || umbau.get(id);   // umbau: falsche Flachdächer, siehe neubauten.js
   const dachListe = fetch(url('dach.json')).then((r) => r.json()).then((d) => { daecher = d; }).catch((e) => console.warn('dach.json nicht geladen', e));
-  const neueListe = fetch(url('neubauten.json')).then((r) => r.json()).then((d) => { neue = d; }).catch((e) => console.warn('neubauten.json nicht geladen', e));
+  const neueListe = fetch(url('neubauten.json')).then((r) => r.json()).then((d) => { neue = d; for (const e of Object.values(d).flat()) if (e.id) umbau.set(e.id, { neubau: teileVon(e).map(({ wand, ...t }) => t), wand: { material: { p: 'putz', k: 'klinker' }[e.m] || 'glatt', farbe: e.w }, laden: { markise: false } }); }).catch((e) => console.warn('neubauten.json nicht geladen', e));
   const ready = fetch(url('../landmarks.json')).then((r) => r.json()).then((d) => { marken = new Map(d.gebaeude.map((g) => [g.id, g])); platzListe = d.plaetze || []; })
     .catch((e) => console.warn('landmarks.json nicht geladen', e)).then(() => Promise.all([dachListe, neueListe]));
 
@@ -62,7 +62,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
   const glanzStoff = () => new THREE.MeshBasicMaterial({ color: 0xb23fae, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   function select(f) {
     if (glanz) { glanz.parent?.remove(glanz); if (!glanz.userData.fremd) glanz.geometry.index = null; glanz = null; }
-    const eigen = f?.o?.gruppe && marken.get(f.o.ids[f.bi])?.neubau && f.o.zusatz?.children.find((m) => m.userData.bi === f.bi && m.material === stoffe.haus);
+    const eigen = f?.o?.gruppe && eintrag(f.o.ids[f.bi])?.neubau && f.o.zusatz?.children.find((m) => m.userData.bi === f.bi && m.material === stoffe.haus);
     if (eigen) {
       glanz = new THREE.Mesh(eigen.geometry, glanzStoff()); glanz.renderOrder = 4; glanz.userData.noAO = glanz.userData.fremd = true; f.o.gruppe.add(glanz);
     } else if (f?.o?.gruppe) {
@@ -297,16 +297,18 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
   // ---------------------------------------------------------------- Schnittstelle
   // Bäume, die in den Messdaten noch auf dem Bauplatz stehen
   const platzFrei = (o, V) => plaetze((V || []).map((flaeche) => ({ flaeche, art: 'frei', ohneBaeume: true })), o, welt, platzStoff);
-  welt.beiKachel = (o) => { if (neue[o.t.k]) platzFrei(o, neubauten(o, neue[o.t.k], welt, stoffe)); plaetze(platzListe, o, welt, platzStoff); if (!o.haus) return; if (daecher[o.t.k]) ueberdachungen(o, new Set(daecher[o.t.k]), marken, stoffe.haus); for (const [id, e] of marken) { const bi = o.ids.indexOf(id); if (bi >= 0) try { wendeAn(o, bi, e); } catch (x) { console.error('Gestaltung', id, x); } } };
+  welt.beiKachel = (o) => { if (neue[o.t.k]) platzFrei(o, neubauten(o, neue[o.t.k].filter((e) => !e.id), welt, stoffe)); plaetze(platzListe, o, welt, platzStoff); if (!o.haus) return; if (daecher[o.t.k]) ueberdachungen(o, new Set(daecher[o.t.k]), marken, stoffe.haus); for (const [id, e] of marken) { const bi = o.ids.indexOf(id); if (bi >= 0) try { wendeAn(o, bi, e); } catch (x) { console.error('Gestaltung', id, x); } }
+    for (const e of neue[o.t.k] || []) if (e.id && !marken.has(e.id)) { const bi = o.ids.indexOf(e.id); if (bi >= 0) try { wendeAn(o, bi, umbau.get(e.id)); } catch (x) { console.error('Umbau', e.id, x); } } };
   welt.beiEntladen = (o) => { alt.delete(o); if (glanz && glanz.parent === o.gruppe) glanz = null; };
   let letzter = null;
   return {
     ready, finde, bei, select, akte,
     pick: () => letzter, merkePick: (f) => { letzter = f; },
+    umgebaut: (id) => umbau.has(id),
     landmark: (id) => marken.get(id), landmarks: () => marken, plaetze: () => platzListe,
     setLandmark(id, e) {
       if (e) marken.set(id, e); else marken.delete(id);
-      for (const o of welt.kacheln.values()) { const bi = o.haus ? o.ids.indexOf(id) : -1; if (bi >= 0) { wendeAn(o, bi, e); neuZeichnen(); } }
+      for (const o of welt.kacheln.values()) { const bi = o.haus ? o.ids.indexOf(id) : -1; if (bi >= 0) { wendeAn(o, bi, umbau.has(id) ? { ...umbau.get(id), ...e } : e); neuZeichnen(); } }
     },
   };
 }

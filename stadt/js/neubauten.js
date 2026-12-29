@@ -25,8 +25,8 @@ export function teileVon(e) {
       const V = [zug[0], zug[1], ...[1, 0].map((k) => { const p = zug[k], nx = (z1 - z0) / breit, nz = -(x1 - x0) / breit; return [p[0] + nx * tief, p[1] + nz * tief]; })];
       T.push({ block: V, hoehe: e.h > 4 ? 6.2 : A < 60 ? 2.65 : 3.4, wand, dach: { farbe, rand }, fenster: A < 45 ? [] : f, laden: [{ seite: 'vrhl'.indexOf(tuer), y: 0.05, b: A < 45 ? 2.4 : 1.1, h: 2.15, anzahl: 1, rand: 0.2, farbe: '#6a6f73' }] }); return;
     }
-    const walm = form === 3, zwei = e.h > 4, neigung = walm ? (zwei ? 0.42 : 0.5) : zwei ? 0.5 : 0.85, traufe = i && !zwei ? e.h - 0.05 : e.h;
-    let first = traufe + Math.min(tief / 2 * neigung, zwei ? 3.4 : 5); if (i) first = Math.min(first, T[0].first ? T[0].first - 0.25 : first);
+    const walm = form === 3, zwei = e.h > 4.6, neigung = walm ? (zwei ? 0.42 : 0.5) : zwei ? 0.5 : 0.85, traufe = i && !zwei ? e.h - 0.05 : e.h;
+    let first = traufe + Math.min(tief / 2 * neigung, zwei ? 3.4 : 5); if (i) first = Math.min(first, T[0].first ? T[0].first - 0.12 : first);
     const f = [], l = [], reihen = zwei ? [0.95, 3.75] : [0.95], wieder = 3.1;
     for (const s of seite) for (const y of reihen) f.push({ seite: s, y, b: s === 'h' && y < 1 ? 1.8 : 1.25, h: 1.35, anzahl: Math.max(1, Math.floor((lang(s) - 1) / wieder)), rand: 0.6, farbe: rahmen });
     if (!walm && first - traufe > 3.2) for (const s of 'lr') f.push({ seite: s, y: rund(traufe + 0.75), b: 1.1, h: 1.3, anzahl: tief > 8 ? 2 : 1, rand: tief * 0.24, farbe: rahmen });

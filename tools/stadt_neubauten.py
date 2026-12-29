@@ -1,4 +1,5 @@
 """Neubauten, die im amtlichen 3D-Modell noch fehlen: Umriss aus OpenStreetMap, Dachform, Dachfarbe und Traufhöhe aus dem Luftbild.
+Dazu Wohnhäuser, die dort fälschlich ein Flachdach haben (Eintrag mit 'id'): gleicher Umriss, Dachform aus dem Luftbild.
 
 Aufruf wie stadt_daten.py:  python3 tools/stadt_neubauten.py ARBEITSORDNER
 Braucht dop/, pkl/, vt/, hoehe.npy und wege.pkl aus stadt_daten.py; schreibt data/stadt/neubauten.json.
@@ -114,6 +115,26 @@ KLINKER = ['#8f4a38', '#7d4538', '#a05a42', '#6f463c', '#8a5a48', '#b07a58', '#5
 PUTZ = ['#efede6', '#e8e3d6', '#e9e9e6', '#ece4d2', '#d9d6cc']
 
 
+def flachdaecher(W, bild):
+    """Wohnhäuser, die im amtlichen Modell ein Flachdach haben, auf dem Luftbild aber deutlich geneigte Flächen."""
+    A = {}; out = []; hand = {g['id'] for g in json.load(open(f'{ROOT}/data/landmarks.json'))['gebaeude']}
+    for f in glob.glob(f'{ROOT}/data/lod2/5*_58*.json'): A.update({a['id']: a for a in json.load(open(f))})
+    for f in glob.glob(f'{W}/pkl/5*_58*.pkl'):
+        for b in pickle.load(open(f, 'rb')):
+            a = A.get(b['id'])
+            if not a or b['id'] in hand or 'Flach' not in (a.get('r') or '') or (a.get('h') or 0) < 4.4: continue
+            g = [Polygon(r[0][:, :2]).buffer(0) for t, r in b['parts'] if t == 'G' and len(r[0]) > 2]
+            if not g: continue
+            q = unary_union(g); q = max(getattr(q, 'geoms', [q]), key=lambda x: x.area); c = q.centroid
+            if q.area < 45 or q.area > 420 or abs(c.x-CX) > 3000 or abs(c.y-CY) > 3300: continue
+            k = np.array(q.minimum_rotated_rectangle.exterior.coords); kk = np.diff(k, axis=0); i = np.hypot(*kk.T).argmax(); w = math.atan2(kk[i][1], kk[i][0]); RR = rechtecke(q, w)
+            if not RR: continue
+            r = dachform(bild, RR[0], w)[0]
+            if isinstance(r, int) or min(r[1:])/max(r[0], .1) > (.93 if a['f'].startswith('Wohn') else .55): continue
+            out.append((q, (c.x-CX, CY-c.y), b['id'], a['h']))
+    return out
+
+
 def main(W):
     haus = osm(W); alt = []; abriss = {g['id'] for g in json.load(open(f'{ROOT}/data/landmarks.json'))['gebaeude'] if g.get('weg')}
     for p in glob.glob(f'{W}/pkl/5*_58*.pkl'):
@@ -122,7 +143,9 @@ def main(W):
             g = [Polygon(r[0][:, :2]).buffer(0) for t, r in b['parts'] if t == 'G' and len(r[0]) > 2]
             if g: alt.append(unary_union(g))
     T = STRtree(alt); hand = handgebaut(); aus = json.load(open(f'{ROOT}/tools/neubauten_aus.json')); bild = Bild(W); weg = pickle.load(open(f'{W}/wege.pkl', 'rb'))['linien']
-    weg = [x[4] for x in weg if x[0] not in ('path', 'track')]; WT = STRtree(weg); alles = STRtree(haus); out = {}; info = []
+    weg = [x[4] for x in weg if x[0] not in ('path', 'track')]; WT = STRtree(weg); out = {}; info = []
+    kach = {os.path.basename(f)[:-4]: {b['id'] for b in pickle.load(open(f, 'rb'))} for f in glob.glob(f'{W}/pkl/5*_58*.pkl')}
+    auf = []
     for q in haus:
         c = q.centroid
         if q.area < 30 or abs(c.x-CX) > 3000 or abs(c.y-CY) > 3300: continue
@@ -131,11 +154,14 @@ def main(W):
             if x.area < 40: continue
             m = x.centroid; m = (m.x-CX, CY-m.y)
             if any(math.dist(m, a) < 3.5 for a in aus): continue
-            p = q if x.area > .72*q.area else x.simplify(.3); p = p.simplify(.35)
+            auf.append((q if x.area > .72*q.area else x.simplify(.3), m, None, None))
+    auf += flachdaecher(W, bild)
+    for p, m, id, hoch in auf:
+            q = p; p = p.simplify(.35)
             k = np.array(p.minimum_rotated_rectangle.exterior.coords); kk = np.diff(k, axis=0); i = np.hypot(*kk.T).argmax(); w = math.atan2(kk[i][1], kk[i][0])
             RR = rechtecke(p, w); c, s = math.cos(w), math.sin(w); welt = lambda a, b: [round(a*c-b*s-CX, 2), round(CY-(a*s+b*c), 2)]
             if not RR: continue
-            zufall = int(abs(m[0]*7.3+m[1]*13.7)*10); h, nh = schatten(bild, p, STRtree([o for o in haus if o is not q and o.distance(p) < 12]))
+            zufall = int(abs(m[0]*7.3+m[1]*13.7)*10); h, nh = (None, 0) if id else schatten(bild, p, STRtree([o for o in haus if o is not q and o.distance(p) < 12]))
             B = []; F0 = None
             for j, rk in enumerate(RR):
                 res, farbe, streu = dachform(bild, rk, w); b, t = rk[2]-rk[0], rk[3]-rk[1]; A = b*t; kurz = min(b, t); lang = max(b, t)
@@ -150,6 +176,22 @@ def main(W):
             if gross: tr = min(8., max(4.2, h or 5.5))
             else: tr = 5.5 if h and h > 5 and nh > 6 else 3.1
             if haupt['A'] < 60 and not gross: tr = 2.6
+            if id:                                             # Höhe laut Messung liegt etwa auf halber Dachhöhe
+                tief = haupt['kurz'] if haupt['form'] != 3 else haupt['kurz']; gross = False; st = .55 if haupt['form'] == 3 else .85; tr = min(6., max(2.7, hoch-tief/4*st))
+                if tr > 4.6: tr = min(6., max(4.7, hoch-tief/4*.5))
+                tr = round(tr, 1)
+            # Seitenflügel: First quer zum Haupthaus und bis an dessen First verlängert, damit die Dächer ineinanderlaufen
+            hx0, hy0, hx1, hy1 = haupt['rk']; laengs0 = haupt['form'] == 1 or haupt['form'] == 3 and hx1-hx0 >= hy1-hy0
+            for d in B[1:]:
+                x0, y0, x1, y1 = d['rk']; d['innen'] = d['rk']
+                if d['kurz'] < 3.4 or not haupt['form'] or gross or (not d['form'] and not id): continue
+                if min(x1, hx1)-max(x0, hx0) > .5 and (abs(y1-hy0) < .8 or abs(y0-hy1) < .8):      # sitzt oben oder unten
+                    d['form'] = 2; e = (hy1-hy0)/2-.1 if laengs0 else 0
+                    d['rk'] = (x0, y0-e, x1, y1) if abs(y0-hy1) < .8 else (x0, y0, x1, y1+e)
+                elif min(y1, hy1)-max(y0, hy0) > .5 and (abs(x1-hx0) < .8 or abs(x0-hx1) < .8):
+                    d['form'] = 1; e = (hx1-hx0)/2-.1 if not laengs0 else 0
+                    d['rk'] = (x0-e, y0, x1, y1) if abs(x0-hx1) < .8 else (x0, y0, x1+e, y1)
+                d['farbe'] = haupt['farbe']
             teile = []
             for j, d in enumerate(B):
                 x0, y0, x1, y1 = d['rk']; f = d['form']; fa = '#%02x%02x%02x' % tuple(int(min(255, max(0, v))) for v in d['farbe'])
@@ -166,9 +208,10 @@ def main(W):
             wohn = gross and m[1] < 1100 and -1100 < m[0] < 900; e['g'] = int(gross and not wohn)
             if wohn: e['h'] = max(tr, 5.6)
             if e['g']: e['w'], e['m'] = ['#d9dbda', '#c9cdcf', '#8b9297', '#e6e6e2', '#6d7479'][zufall % 5], 'g'
-            out.setdefault(f'{int((CX+m[0])//1000)}_{int((CY-m[1])//1000)}', []).append(e); info.append((round(m[0]), round(m[1]), round(haupt['A']), haupt['form'], None if h is None else round(h, 1), nh, [round(float(z), 1) for z in haupt['res']] if not isinstance(haupt['res'], int) else 0, len(teile)))
+            if id: e['id'] = id
+            out.setdefault(id and next(k for k in kach if id in kach[k]) or f'{int((CX+m[0])//1000)}_{int((CY-m[1])//1000)}', []).append(e); info.append((round(m[0]), round(m[1]), round(haupt['A']), haupt['form'], None if h is None else round(h, 1), nh, [round(float(z), 1) for z in haupt['res']] if not isinstance(haupt['res'], int) else 0, len(teile)))
     json.dump(out, open(f'{ROOT}/data/stadt/neubauten.json', 'w'), separators=(',', ':'))
-    print(len(info), 'Neubauten in', len(out), 'Kacheln'); return info
+    print(sum('id' in e for v in out.values() for e in v), 'umgebaut,', len(info), 'Häuser in', len(out), 'Kacheln'); return info
 
 
 if __name__ == '__main__':

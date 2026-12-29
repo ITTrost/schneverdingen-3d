@@ -27,7 +27,7 @@ Die Startseite ist eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, 
 
 `tools/stadt_daten.py` braucht LoD2, Luftbild (DOP20), Oberflächenmodell (DOM1) und OpenFreeMap-Kacheln als Rohdaten; der Aufbau des Arbeitsordners steht im Kopf der Datei. Fenster, Türen und Wandfarben sind nach Regeln erzeugt, nicht vermessen. Die Bäume kommen aus dem Oberflächenmodell: Lage, Höhe und Farbe sind echt, die Kronenform nicht. Die Hecken erkennt `tools/stadt_hecken.py` im Luftbild an ihrer schmalen dunkelgrünen Linie; Lage und Farbton stammen von dort, die Höhe ist geschätzt, und nicht jede Hecke wird gefunden. Das Gelände ist hier 2-fach überhöht.
 
-Das amtliche 3D-Modell ist älter als das Luftbild. `tools/stadt_neubauten.py` vergleicht es mit OpenStreetMap und ergänzt fehlende Häuser: Umriss aus OpenStreetMap, Dachform, Dachfarbe und Traufhöhe aus Luftbild und Schlagschatten. Wandfarben und Fenster sind dort angenommen. Abgerissene Häuser sind in `data/landmarks.json` mit `weg` markiert.
+Das amtliche 3D-Modell ist älter als das Luftbild. `tools/stadt_neubauten.py` vergleicht es mit OpenStreetMap und ergänzt fehlende Häuser: Umriss aus OpenStreetMap, Dachform, Dachfarbe und Traufhöhe aus Luftbild und Schlagschatten. Wandfarben und Fenster sind dort angenommen. Abgerissene Häuser sind in `data/landmarks.json` mit `weg` markiert. Außerdem bekommen 147 Wohnhäuser, die im amtlichen Modell fälschlich ein Flachdach haben, eine geneigte Dachform nach dem Luftbild.
 
 ## Bisherige Karte (`karte/`)
 

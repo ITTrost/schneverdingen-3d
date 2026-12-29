@@ -571,6 +571,13 @@ def _kachel(work, k):
                     k_ = r[(i + 1) % N] - r[i]
                     s = np.linalg.norm(k_)
                     return np.cross(k_ / s, nn_) if s > 1e-6 else np.zeros(3)
+
+                def laengs(i, j, p):
+                    # Ecke i entlang der gemeinsamen Kante (Grat, First, Kehle) hinausschieben, damit Nachbarflächen geschlossen bleiben
+                    k_ = r[i] - r[j]
+                    s = np.linalg.norm(k_)
+                    c = k_ @ p / s if s > 1e-6 else 0
+                    return k_ / s * ov / c if c > .3 else p * ov
                 for i in range(N):
                     v_, h_ = (i - 1) % N, i
                     pa, pb = quer(v_), quer(h_)
@@ -578,9 +585,9 @@ def _kachel(work, k):
                         den = 1 + pa @ pb
                         q[i] = r[i] + ((pa + pb) / den * ov if den > .35 else pa * ov)
                     elif offen[v_]:
-                        q[i] = r[i] + pa * ov
+                        q[i] = r[i] + laengs(i, (i + 1) % N, pa)
                     elif offen[h_]:
-                        q[i] = r[i] + pb * ov
+                        q[i] = r[i] + laengs(i, v_, pb)
                 q[:, 2] += .06
                 down = np.array([0, 0, -1.]) if abs(nn_[2]) < .02 else np.array([nn_[0], nn_[1], 0]) / np.linalg.norm(nn_[:2]) if steil else np.array([1., 0, 0])
                 ax = np.cross(nn_, down)
@@ -604,8 +611,10 @@ def _kachel(work, k):
                     top = r[r[:, 2] > r[:, 2].max() - .15]
                     if len(top) >= 2 and (first is None or top[0, 2] > first[2]):
                         first = top[0] * .7 + top[1] * .3
+                        firstw = math.atan2(top[1, 1] - top[0, 1], top[1, 0] - top[0, 0])
         if first is not None and not halle and rr.random() < .85:       # Schornstein
             c, a_ = (col if brick else hexc('#8d4a38')), rr.uniform(0, 1.5)
+            a_ = firstw                                      # in Richtung des Firsts
             for (sx, sy, z0, z1, cc, mm) in ((.31, .25, -.5, 1.05, c, 0), (.37, .31, 1.05, 1.15, [.6, .6, .6], 3)):
                 ec = [np.array([x * math.cos(a_) - y * math.sin(a_), x * math.sin(a_) + y * math.cos(a_), 0]) for x, y in ((-sx, -sy), (sx, -sy), (sx, sy), (-sx, sy))]
                 for i in range(4):
