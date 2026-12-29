@@ -5,6 +5,7 @@ Aufruf:
     python3 tools/stadt_daten.py <arbeitsordner> [schritt …]
 
 Schritte (ohne Angabe alle): gebaeude, hoehe, wege, kacheln, uebersicht
+Danach tools/stadt_fahrbahn.py aufrufen, es zieht die Straßen in den neuen Kacheln glatt.
 Im Arbeitsordner liegen die Rohdaten je 1-km-Kachel (E_N in UTM32, km):
     gml/E_N.gml   LoD2-Gebäude (LGLN)
     dop/E_N.jpg   Luftbild DOP20, 2048 px (LGLN, WMS), dazu ov_ij.jpg für die Übersicht

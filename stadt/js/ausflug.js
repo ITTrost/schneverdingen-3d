@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Netz, farbe, imVieleck } from './neubau.js';
 import { url } from './welt.js';
+import { hoeheIn } from './gelaende.js';
 import { hofDinge, hofLinien } from './hof.js';
 import { gewerbeDinge, gewerbeLinien } from './gewerbe.js';
 
@@ -299,7 +300,7 @@ export class Ausflug {
 const aufLinie = (L, x, z, q) => { for (let i = 1; i < L.length; i++) { const [ax, az] = L[i - 1], [bx, bz] = L[i], l = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l)); if (Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < q) return true; } return false; };
 const innen = (x, z) => Math.abs(x) <= 500 && Math.abs(z) <= 500;
 /** Höhe aus dem Raster der eigenen Kachel, damit die Nachbarn nicht geladen sein müssen. */
-const eigen = (o) => (x, z) => { const u = Math.min(99.999, Math.max(0, (x + 500) / 10)), w = Math.min(99.999, Math.max(0, (z + 500) / 10)), i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j, q = j * 101 + i, f = o.hoehe; return M * ((f[q] * (1 - a) + f[q + 1] * a) * (1 - b) + (f[q + 101] * (1 - a) + f[q + 102] * a) * b); };
+const eigen = (o) => (x, z) => hoeheIn(o, x, z);
 /** Bäume entfernen, für die 'weg' gilt. */
 function raeume(o, weg) {
   for (const c of o.zellen || []) { let neu = false; for (const q of c.teile) { const b = []; for (let i = 0; i < q.n; i++) if (!weg(q.P[i * 4] * M + o.t.x, q.P[i * 4 + 2] * M + o.t.z)) b.push(i); if (b.length === q.n) continue; for (const k of ['P', 'D', 'C']) { const r = new q[k].constructor(b.length * 4); b.forEach((i, j) => r.set(q[k].subarray(i * 4, i * 4 + 4), j * 4)); q[k] = r; } q.n = b.length; neu = true; } if (neu && c.g) { o.gruppe.remove(c.g); c.g = null; c.stufe = -1; } }

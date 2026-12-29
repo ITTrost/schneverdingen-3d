@@ -1,5 +1,7 @@
 // Fahrmodus: was unter den Rädern liegt und was im Weg steht. Wände entstehen als waagerechter Schnitt
 // durch die sichtbaren Netze in Stoßstangenhöhe, deshalb passen sie immer zum gezeichneten Haus.
+import { hoeheIn } from './gelaende.js';
+
 const M = 0.02, HOCH = 0.55, Z = 10, RAND = 1.35, HAUS = 128, BAUM = 64;
 // Belag in stoffe.js: 0 Gehweg, 1 Asphalt, 2 Zufahrt, 3 Pfad, 4 Feldweg, 5/11 Pflaster, 6 Markierung, 7 Wasser, 8 Schotter, 9 Bordstein, 10 Schiene
 const RANG = { 7: 1, 8: 2, 10: 3, 4: 4, 3: 5, 2: 6, 0: 7, 9: 8, 5: 9, 11: 9, 6: 10, 1: 10 };
@@ -119,9 +121,4 @@ export class Hindernisse {
     }
     g.putImageData(B, 0, 0); H.karte = c;
   }
-}
-
-function hoeheIn(o, x, z) {
-  const f = o.hoehe, u = Math.min(99.999, Math.max(0, (x + 500) / 10)), w = Math.min(99.999, Math.max(0, (z + 500) / 10)), i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j, q = j * 101 + i;
-  return M * (a + b <= 1 ? f[q] + (f[q + 1] - f[q]) * a + (f[q + 101] - f[q]) * b : f[q + 102] + (f[q + 101] - f[q + 102]) * (1 - a) + (f[q + 1] - f[q + 102]) * (1 - b));
 }

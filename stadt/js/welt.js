@@ -1,6 +1,7 @@
 // Lädt die 1-km-Kacheln rund um den Blickpunkt und baut daraus Gelände, Häuser, Wege und Bäume.
 import * as THREE from 'three';
 import { baumFormen, kaesten } from './stoffe.js';
+import { bodenNetz, feineZellen, hoeheIn } from './gelaende.js';
 import { Heide } from './heide.js';
 import { Hecken } from './hecken.js';
 import { Ausflug } from './ausflug.js';
@@ -38,21 +39,26 @@ function mittenAufStrasse(g) {
 }
 
 /** Straßen dem Gelände anlegen: Kanten, über denen das Gelände liegt, werden geteilt und angehoben, damit kein Gras durch den Asphalt stößt. */
-function anlegen(P, I, hoehe) {
-  const h = (x, z) => { const u = Math.min(99.999, Math.max(0, (x * M + 500) / 10)), w = Math.min(99.999, Math.max(0, (z * M + 500) / 10)), i = u | 0, j = w | 0, a = u - i, b = w - j, q = j * 101 + i; return a + b <= 1 ? hoehe[q] + (hoehe[q + 1] - hoehe[q]) * a + (hoehe[q + 101] - hoehe[q]) * b : hoehe[q + 102] + (hoehe[q + 101] - hoehe[q + 102]) * (1 - a) + (hoehe[q + 1] - hoehe[q + 102]) * (1 - b); };
+function anlegen(P, I, o) {
+  const h = (x, z) => hoeheIn(o, x * M, z * M) / M;
   const V = Array.from(P), LUFT = 2; let T = Array.from(I);
-  for (let i = 0; i < V.length; i += 4) V[i + 1] = Math.max(V[i + 1], Math.round(h(V[i], V[i + 2])) + LUFT / 2);
+  // Gleise unter einer Straßenbrücke bleiben unten und verschwinden in der Böschung, statt über die Fahrbahn zu klettern
+  const unten = (a) => (V[a + 3] === 8 || V[a + 3] === 10) && h(V[a], V[a + 2]) - V[a + 1] > 30;
+  for (let i = 0; i < V.length; i += 4) if (!unten(i)) V[i + 1] = Math.max(V[i + 1], Math.round(h(V[i], V[i + 2])) + LUFT / 2);
   for (let runde = 0; runde < 5; runde++) {
     const K = new Map(), N = []; let neu = false;
     const punkt = (x, y, z, t) => { V.push(Math.round(x), Math.round(Math.max(y, h(x, z) + LUFT)), Math.round(z), t); return V.length / 4 - 1; };
+    const gleis = (a) => V[a * 4 + 3] === 8 || V[a * 4 + 3] === 10;
     const mitte = (a, b) => {
       if (a > b) [a, b] = [b, a]; const k = a * 1048576 + b; let m = K.get(k); if (m !== undefined) return m; m = -1; a *= 4; b *= 4; const l = Math.hypot(V[a] - V[b], V[a + 2] - V[b + 2]) * M;
-      if (l > 1.6) for (let i = 1, n = Math.min(10, Math.ceil(l / 2)); i < n + 1 && m < 0; i++) { const t = i / (n + 1); if (h(V[a] + (V[b] - V[a]) * t, V[a + 2] + (V[b + 2] - V[a + 2]) * t) > V[a + 1] + (V[b + 1] - V[a + 1]) * t) { m = punkt((V[a] + V[b]) / 2, (V[a + 1] + V[b + 1]) / 2, (V[a + 2] + V[b + 2]) / 2, V[a + 3]); neu = true; } }
+      if (l > 1.6) for (let i = 1, n = Math.min(10, Math.ceil(l / 2)), g = gleis(a / 4); i < n + 1; i++) { const t = i / (n + 1), d = h(V[a] + (V[b] - V[a]) * t, V[a + 2] + (V[b + 2] - V[a + 2]) * t) - V[a + 1] - (V[b + 1] - V[a + 1]) * t; if (g && d > 30) { m = -1; break; } if (d > 0) { m = 0; if (!g) break; } }
+      if (m === 0) { m = punkt((V[a] + V[b]) / 2, (V[a + 1] + V[b + 1]) / 2, (V[a + 2] + V[b + 2]) / 2, V[a + 3]); neu = true; }
       K.set(k, m); return m;
     };
     for (let i = 0; i < T.length; i += 3) {
+      if (unten(T[i] * 4) || unten(T[i + 1] * 4) || unten(T[i + 2] * 4)) { N.push(T[i], T[i + 1], T[i + 2]); continue; }
       let [a, b, c] = [T[i], T[i + 1], T[i + 2]], ab = mitte(a, b), bc = mitte(b, c), ca = mitte(c, a); const n = (ab >= 0) + (bc >= 0) + (ca >= 0);
-      if (!n) { const x = (V[a * 4] + V[b * 4] + V[c * 4]) / 3, y = (V[a * 4 + 1] + V[b * 4 + 1] + V[c * 4 + 1]) / 3, z = (V[a * 4 + 2] + V[b * 4 + 2] + V[c * 4 + 2]) / 3; if (h(x, z) > y + 1) { const m = punkt(x, y, z, V[a * 4 + 3]); N.push(a, b, m, b, c, m, c, a, m); neu = true; } else N.push(a, b, c); continue; }
+      if (!n) { const x = (V[a * 4] + V[b * 4] + V[c * 4]) / 3, y = (V[a * 4 + 1] + V[b * 4 + 1] + V[c * 4 + 1]) / 3, z = (V[a * 4 + 2] + V[b * 4 + 2] + V[c * 4 + 2]) / 3; if (h(x, z) > y + 1 && !(gleis(a) && h(x, z) > y + 30)) { const m = punkt(x, y, z, V[a * 4 + 3]); N.push(a, b, m, b, c, m, c, a, m); neu = true; } else N.push(a, b, c); continue; }
       if (n === 3) { N.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca); continue; }
       while (n === 1 ? ab < 0 : ca >= 0) [a, b, c, ab, bc, ca] = [b, c, a, bc, ca, ab];
       if (n === 1) N.push(a, ab, c, ab, b, c); else N.push(ab, b, bc, a, ab, bc, a, bc, c);
@@ -117,11 +123,9 @@ export class Welt {
     const { x0, z0, S, h, n } = this.fern;
     const kx = Math.floor((x - x0) / 1000), kz = Math.floor((z - z0) / 1000);
     const t = this.nach.get(`${kx},${kz}`), k = t && this.kacheln.get(t.k);
-    let f, u, w, m, y = 0;
-    if (k?.hoehe) { f = k.hoehe; m = 101; u = (x - t.x + 500) / 10; w = (z - t.z + 500) / 10; y = k.yref; } else { f = h; m = n; u = (x - x0) / S * (n - 1); w = (z - z0) / S * (n - 1); }
-    u = Math.min(m - 1.001, Math.max(0, u)); w = Math.min(m - 1.001, Math.max(0, w));
-    const i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j, q = j * m + i;
-    return y + M * ((f[q] * (1 - a) + f[q + 1] * a) * (1 - b) + (f[q + m] * (1 - a) + f[q + m + 1] * a) * b);
+    if (k?.hoehe) return k.yref + hoeheIn(k, x - t.x, z - t.z);
+    const u = Math.min(n - 1.001, Math.max(0, (x - x0) / S * (n - 1))), w = Math.min(n - 1.001, Math.max(0, (z - z0) / S * (n - 1))), i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j, q = j * n + i;
+    return M * ((h[q] * (1 - a) + h[q + 1] * a) * (1 - b) + (h[q + n] * (1 - a) + h[q + n + 1] * a) * b);
   }
 
   /** Bei jeder Bewegung: Kacheln laden/entladen und Detailstufen wählen. */
@@ -167,21 +171,8 @@ export class Welt {
   baue(o, meta, A, bild, klein) {
     const { t } = o, st = this.stoffe, G = o.gruppe = new THREE.Group();
     G.position.set(t.x, meta.yref, t.z); o.yref = meta.yref; o.ids = meta.ids; o.klein = klein;
-    o.hoehe = A('hoehe').slice();
-    // Gelände mit Schürze gegen Ritzen zum Nachbarn
-    {
-      const n = 103, P = new Float32Array(n * n * 3), U = new Float32Array(n * n * 2), I = [];
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        const a = Math.min(100, Math.max(0, i - 1)), b = Math.min(100, Math.max(0, j - 1)), rand = a !== i - 1 || b !== j - 1, q = j * n + i;
-        P.set([a * 10 - 500, o.hoehe[b * 101 + a] * M - (rand ? 6 : 0), b * 10 - 500], q * 3); U.set([a / 100, 1 - b / 100], q * 2);
-        if (i < n - 1 && j < n - 1) I.push(q, q + n, q + 1, q + 1, q + n, q + n + 1);
-      }
-      const N = new Float32Array(n * n * 3), v = new THREE.Vector3(), H = (a, b) => o.hoehe[Math.min(100, Math.max(0, b)) * 101 + Math.min(100, Math.max(0, a))] * M;
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { v.set(H(i - 2, j - 1) - H(i, j - 1), 20, H(i - 1, j - 2) - H(i - 1, j)).normalize(); N.set([v.x, v.y, v.z], (j * n + i) * 3); }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I);
-      o.boden = new THREE.Mesh(g, st.boden(bild)); o.boden.receiveShadow = true; G.add(o.boden);
-    }
+    o.hoehe = A('hoehe').slice(); o.fein = A('fein')?.slice(); feineZellen(o);
+    o.boden = new THREE.Mesh(bodenNetz(o), st.boden(bild)); o.boden.receiveShadow = true; G.add(o.boden);
     const kugel = new THREE.Sphere(new THREE.Vector3(0, 15, 0), 760);
     if (A('pos')) {
       const g = new THREE.BufferGeometry();
@@ -191,7 +182,7 @@ export class Welt {
       const m = o.haus = new THREE.Mesh(g, st.haus); m.scale.setScalar(M); m.castShadow = m.receiveShadow = true; G.add(m);
     }
     if (A('fpos')) {
-      const [weg, ecken] = anlegen(A('fpos'), A('fidx'), o.hoehe), b = new THREE.InterleavedBuffer(weg, 4), g = new THREE.BufferGeometry();
+      const [weg, ecken] = anlegen(A('fpos'), A('fidx'), o), b = new THREE.InterleavedBuffer(weg, 4), g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('typ', new THREE.InterleavedBufferAttribute(b, 1, 3));
       g.setIndex(new THREE.BufferAttribute(ecken, 1)); g.computeBoundingSphere();
       const m = o.weg = new THREE.Mesh(g, st.weg); m.scale.setScalar(M); m.receiveShadow = true; m.renderOrder = 1; m.userData.noAO = true; G.add(m);

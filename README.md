@@ -23,6 +23,7 @@ Die Startseite ist eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, 
 | `stadt/js/wahrzeichen.js` | Bauteile für bekannte Gebäude: Kirchturm, Spitzbogenfenster, Tore, Giebelpferde |
 | `stadt/js/neubau.js` | Häuser aus Bauteilen neu aufbauen (Flügel, Blöcke, Vordächer, Arkaden) und Klinkerpflaster |
 | `stadt/js/fahren.js` | Fahrmodus („Losfahren“): Fahrphysik, Kamera, Tacho, Stadtplan, Tastatur, Gamepad und Touch |
+| `stadt/js/gelaende.js` | Bodenhöhe einer Kachel (10-m-Gitter und feine Fahrbahn) und das Bodennetz dazu |
 | `stadt/js/hindernisse.js` | Fahrmodus: Belag und Hindernisse, berechnet aus den gezeichneten Netzen (Schnitt in Stoßstangenhöhe) |
 | `stadt/js/wagen.js` | Fahrmodus: das Auto, Staub, Reifenspuren, Schatten |
 | `stadt/js/heide.js` | Heidebüsche rund um die Kamera, Heidschnucken |
@@ -43,6 +44,8 @@ Die Startseite ist eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, 
 **Bleche und freie Dächer:** `data/landmarks.json` kennt als Material auch `trapez` (Trapezblech), `falz` (Stehfalz), `paneel` (Fassadenplatten), `solar` (Solarmodule) und `lamelle` (Raffstores, Rolltore); die Muster rechnet `stadt/js/stoffe.js`. Ein Bauteil `netz` nimmt freie Flächen `{ p: [[x, z, Höhe], …], farbe, material }` für Dächer, die weder Flügel noch Flachdach sind. `schlicht: true` an einem Fenster lässt die Sprossen weg. In `data/ausflug.json` ist `fassade` eine Wandlinie mit Teilen `[links, rechts, unten, oben, vor0, vor1, Farbe, Material]`, `hecken` sind eigene Hecken und in den Flächen `heckenfrei` entfallen die im Luftbild erkannten.
 
 Weitere Angaben in den Daten: `bei: [x, z]` an einem Ding oder einer Tafel nimmt die Bodenhöhe von diesem Punkt (zusammen mit `hoch` für alles, was an einer Wand hängt), `straeucher` in `data/ausflug.json` sind Büsche als `[x, z, Radius, Höhe, Farbe]`, `art: "asphalt"` macht einen Platz in `data/landmarks.json` samt seiner Wege zu Asphalt, `ohneLinien` lässt auf einem Parkplatz in `data/stadt/parken.json` die weißen Striche weg.
+
+**Glatte Straßen:** Das Gelände ist ein 10-m-Gitter. Auf der Straße war jede Gitterlinie ein Knick, und mancher Gitterpunkt traf den Graben statt der Fahrbahn. `tools/stadt_fahrbahn.py` liest deshalb für alle Straßen (rund 585 km, Feldwege nur mit Namen oder festem Belag) die Höhe auf der Straßenmitte aus dem DGM1 und sucht das glatteste Profil, das bei diesen Werten bleibt; an Kreuzungen stimmen die Höhen überein. Es weicht im Mittel 1,4 cm von der gemessenen Fahrbahn ab, an 99 % der Punkte weniger als 17 cm, Hügel bleiben also erhalten. Brücken und Durchlässe werden überbrückt. Das Ergebnis steht als Feld `fein` (alle 2,5 m, in 2-mm-Schritten) in den Kacheln, daneben läuft es als Böschung aus. `stadt/js/gelaende.js` rechnet daraus die Bodenhöhe für Bodennetz, Straßen, Räder und Gegenstände. Nach jedem Lauf von `tools/stadt_daten.py` muss `tools/stadt_fahrbahn.py` erneut laufen.
 
 **Straßen am Hang:** Beim Laden einer Kachel legt `anlegen` in `stadt/js/welt.js` die Straßen an das Gelände an, damit an Kuppen kein Gras durch den Asphalt stößt. `tools/stadt_strassen.py` schreibt neben den benannten Straßen auch solche, die nur eine Nummer haben (z. B. B 3), für den Fahrmodus.
 
