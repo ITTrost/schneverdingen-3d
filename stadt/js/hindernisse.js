@@ -101,7 +101,7 @@ export class Hindernisse {
       for (let j = -f; j <= f; j++) for (let k = -f; k <= f; k++) { const u = Math.floor(x + 500) + k, v = Math.floor(z + 500) + j; if (j * j + k * k <= f * f + 1 && u >= 0 && v >= 0 && u < 1000 && v < 1000) belag[v * 1000 + u] |= BAUM; }
       if (++zahl % 1500 === 0) yield;
     }
-    o.laternen && Array.from({ length: o.laternen.P.length / 4 }, (_, i) => { const x = o.laternen.P[i * 4] * M + X, z = o.laternen.P[i * 4 + 2] * M + Y; this.merke(H, { a: 'laterne', x, z, r: 0.12, i, o }, x, z, x, z); });
+    o.laternen && Array.from({ length: o.laternen.P.length / 4 }, (_, i) => { if (o.laternen.P[i * 4 + 1] < -30000) return; /* durch 'raus' entfernt */ const x = o.laternen.P[i * 4] * M + X, z = o.laternen.P[i * 4 + 2] * M + Y; this.merke(H, { a: 'laterne', x, z, r: 0.12, i, o }, x, z, x, z); });
     for (const [x, z] of o.herde || []) this.merke(H, { a: 'schaf', x, z, r: 0.45 }, x, z, x, z);
     yield;
     H.autos = (o.autos?.liste || []).map((w, i) => ({ ...w, i, vx: 0, vz: 0, dreh: 0, wach: false, o }));
