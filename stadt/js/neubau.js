@@ -37,20 +37,20 @@ export const grundrisse = (teile) => teile.map((t) => t.block || [...t.zug, ...v
 
 /** Pflasterflächen (data/landmarks.json, Feld 'plaetze'): Rasen zwischen Häusern und Gehweg durch Klinkerpflaster ersetzen. */
 export function plaetze(liste, o, welt, stoff) {
-  for (const { flaeche: V, art, ohneBaeume } of liste) {
+  for (const { flaeche: V, art, ohneBaeume, ganz } of liste) {
     // Bäume, die es laut Fotos dort nicht gibt, aus den Messdaten nehmen
     if (ohneBaeume) for (const c of o.zellen || []) for (const q of c.teile) {
       const bleibt = []; for (let i = 0; i < q.n; i++) if (!imVieleck(V, q.P[i * 4] * 0.02 + o.t.x, q.P[i * 4 + 2] * 0.02 + o.t.z)) bleibt.push(i);
       if (bleibt.length < q.n) { for (const k of ['P', 'D', 'C']) { const r = new q[k].constructor(bleibt.length * 4); bleibt.forEach((i, j) => r.set(q[k].subarray(i * 4, i * 4 + 4), j * 4)); q[k] = r; } q.n = bleibt.length; }
     }
     if (art === 'frei') continue;
-    const typ = art === 'grau' ? 2 : art === 'sand' ? 3 : 11;
+    const typ = art === 'grau' ? 2 : art === 'sand' ? 3 : art === 'asphalt' ? 1 : 11;
     const X = V.map((p) => p[0]), Z = V.map((p) => p[1]), [x0, x1, z0, z1] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)];
     const u0 = Math.max(x0, o.t.x - 500), u1 = Math.min(x1, o.t.x + 500), w0 = Math.max(z0, o.t.z - 500), w1 = Math.min(z1, o.t.z + 500); if (u0 >= u1 || w0 >= w1) continue;
     // 'fahrbahn': Asphalt in der Fläche wird graues Pflaster (Eintrag ans Ende der Liste, damit andere Flächen die Fahrbahn noch erkennen)
     if (art === 'fahrbahn') { if (o.weg) { const b = o.weg.geometry.attributes.position.data, A = b.array, J = o.weg.geometry.index.array; for (let i = 0; i < J.length; i += 3) { const t = [J[i] * 4, J[i + 1] * 4, J[i + 2] * 4]; if (t.every((k) => [1, 2, 6].includes(A[k + 3])) && imVieleck(V, t.reduce((n, k) => n + A[k], 0) / 150 + o.t.x, t.reduce((n, k) => n + A[k + 2], 0) / 150 + o.t.z)) for (const k of t) A[k + 3] = 2; } b.needsUpdate = true; } continue; }
     // Gehwege und Fußwege in der Fläche bekommen dasselbe Pflaster
-    if (o.weg && typ === 11) { const b = o.weg.geometry.attributes.position.data, A = b.array; for (let i = 0; i < A.length; i += 4) if ([0, 3, 5].includes(A[i + 3]) && imVieleck(V, A[i] * 0.02 + o.t.x, A[i + 2] * 0.02 + o.t.z)) A[i + 3] = 11; b.needsUpdate = true; }
+    if (o.weg && (typ === 11 || typ === 1)) { const b = o.weg.geometry.attributes.position.data, A = b.array; for (let i = 0; i < A.length; i += 4) if ((typ === 1 || ganz ? [0, 2, 3, 4, 5] : [0, 3, 5]).includes(A[i + 3]) && imVieleck(V, A[i] * 0.02 + o.t.x, A[i + 2] * 0.02 + o.t.z)) A[i + 3] = typ; b.needsUpdate = true; }
     // Fahrbahn aussparen: Zellen, die ganz auf Asphalt liegen, entfallen
     const strasse = new Map(); if (o.weg) { const A = o.weg.geometry.attributes.position.data.array, J = o.weg.geometry.index.array; for (let i = 0; i < J.length; i += 3) { const t = [J[i] * 4, J[i + 1] * 4, J[i + 2] * 4]; if (![1, 6].includes(A[t[0] + 3])) continue; const T = t.map((k) => [A[k] * 0.02 + o.t.x, A[k + 2] * 0.02 + o.t.z]), g = (k, f) => Math.floor(f(...T.map((p) => p[k])) / 8); if (g(0, Math.max) * 8 < u0 - 8 || g(0, Math.min) * 8 > u1 || g(1, Math.max) * 8 < w0 - 8 || g(1, Math.min) * 8 > w1) continue; for (let x = g(0, Math.min); x <= g(0, Math.max); x++) for (let z = g(1, Math.min); z <= g(1, Math.max); z++) { const n = x + ',' + z; if (!strasse.has(n)) strasse.set(n, []); strasse.get(n).push(T); } } }
     const aufStrasse = ([x, z]) => (strasse.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)) || []).some((T) => imVieleck(T, x, z));
@@ -147,7 +147,7 @@ export function neubau(e, y0, { X, Z, dazu, neu, an, o, stoffe, welt }) {
   const hoehe = (y) => yb + y;
   for (const t of teile) {
     yb = t.grund ?? (t.boden ? t.boden.reduce((s, p) => s + welt.hoehe(...p), 0) / t.boden.length - o.gruppe.position.y : y0);
-    const dm = t.dach?.material || (t.first ? 'pfannen' : 'glatt'), dc = farbe(t.dach?.farbe || '#6a6a68', dm), rc = farbe(t.dach?.rand || '#e8e6e0', 'glatt'), von = t.von || 0;
+    const dm = t.dach?.material || (t.first ? 'pfannen' : 'glatt'), dc = farbe(t.dach?.farbe || '#6a6a68', dm), rc = farbe(t.dach?.rand || '#e8e6e0', 'glatt'), rh = t.dach?.randHoehe || 0.22, von = t.von || 0;
     let linien = {};
     if (t.block) {
       let L = t.block.map(([x, z]) => [x - X, z - Z]); const F = L.reduce((s, p, i) => { const q = L[(i + 1) % L.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0); if (F > 0) L = L.reverse();
@@ -174,7 +174,7 @@ export function neubau(e, y0, { X, Z, dazu, neu, an, o, stoffe, welt }) {
         const q = [P[0], P[1]].map((p) => [p[0], p[1] - 0.2, p[2]]); S.flaeche([q[0], q[1], P[1], P[0]], [[0, 0], [l, 0], [l, 0.2], [0, 0.2]], rc);  // Traufbrett
       }
       for (const [i, wa, s] of [[0, w[0], -1], [n - 1, w[1], 1]]) if (wa) { const P = [punkt(oV(hk) - (hk <= t.traufe ? ue : 0), hk - (hk <= t.traufe ? ue * f1 : 0), i, s * ug), punkt(oH(hk) + (hk <= t.traufe ? ue : 0), hk - (hk <= t.traufe ? ue * f1 : 0), i, s * ug), punkt(fb, t.first, i, -s * wa)], l = Math.hypot(P[1][0] - P[0][0], P[1][2] - P[0][2]); S.flaeche(P, [[0, 0], [l, 0], [l / 2, -Math.hypot(wa, t.first - hk)]], dc); }
-      else for (const [o1, y1, o2, y2] of [[-ue, t.traufe - ue * f1, fb, t.first], [tief + ue, th - ue * f2, fb, t.first]]) { const a = punkt(o1, y1, i, s * ug), b = punkt(o2, y2, i, s * ug), l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); S.flaeche([[a[0], a[1] - 0.22, a[2]], [b[0], b[1] - 0.22, b[2]], b, a], [[0, 0], [l, 0], [l, 0.2], [0, 0.2]], rc); } // Ortgang
+      else for (const [o1, y1, o2, y2] of [[-ue, t.traufe - ue * f1, fb, t.first], [tief + ue, th - ue * f2, fb, t.first]]) { const a = punkt(o1, y1, i, s * ug), b = punkt(o2, y2, i, s * ug), l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); S.flaeche([[a[0], a[1] - rh, a[2]], [b[0], b[1] - rh, b[2]], b, a], [[0, 0], [l, 0], [l, 0.2], [0, 0.2]], rc); } // Ortgang
       linien = { v: L, h: B.slice().reverse(), l: [B[0], L[0]], r: [L[n - 1], B[n - 1]] };
     }
     for (const a of t.anbau || []) for (const s of [].concat(a.seite ?? (t.block ? 'rundum' : 'v'))) if (linien[s]) anbau(S, linien[s], yb, a);

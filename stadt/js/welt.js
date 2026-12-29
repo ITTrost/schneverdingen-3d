@@ -37,6 +37,31 @@ function mittenAufStrasse(g) {
   return (x, z) => auf(x, z) && auf(x + 65, z) && auf(x - 65, z) && auf(x, z + 65) && auf(x, z - 65);
 }
 
+/** Straßen dem Gelände anlegen: Kanten, über denen das Gelände liegt, werden geteilt und angehoben, damit kein Gras durch den Asphalt stößt. */
+function anlegen(P, I, hoehe) {
+  const h = (x, z) => { const u = Math.min(99.999, Math.max(0, (x * M + 500) / 10)), w = Math.min(99.999, Math.max(0, (z * M + 500) / 10)), i = u | 0, j = w | 0, a = u - i, b = w - j, q = j * 101 + i; return a + b <= 1 ? hoehe[q] + (hoehe[q + 1] - hoehe[q]) * a + (hoehe[q + 101] - hoehe[q]) * b : hoehe[q + 102] + (hoehe[q + 101] - hoehe[q + 102]) * (1 - a) + (hoehe[q + 1] - hoehe[q + 102]) * (1 - b); };
+  const V = Array.from(P), LUFT = 2; let T = Array.from(I);
+  for (let i = 0; i < V.length; i += 4) V[i + 1] = Math.max(V[i + 1], Math.round(h(V[i], V[i + 2])) + LUFT / 2);
+  for (let runde = 0; runde < 5; runde++) {
+    const K = new Map(), N = []; let neu = false;
+    const punkt = (x, y, z, t) => { V.push(Math.round(x), Math.round(Math.max(y, h(x, z) + LUFT)), Math.round(z), t); return V.length / 4 - 1; };
+    const mitte = (a, b) => {
+      if (a > b) [a, b] = [b, a]; const k = a * 1048576 + b; let m = K.get(k); if (m !== undefined) return m; m = -1; a *= 4; b *= 4; const l = Math.hypot(V[a] - V[b], V[a + 2] - V[b + 2]) * M;
+      if (l > 1.6) for (let i = 1, n = Math.min(10, Math.ceil(l / 2)); i < n + 1 && m < 0; i++) { const t = i / (n + 1); if (h(V[a] + (V[b] - V[a]) * t, V[a + 2] + (V[b + 2] - V[a + 2]) * t) > V[a + 1] + (V[b + 1] - V[a + 1]) * t) { m = punkt((V[a] + V[b]) / 2, (V[a + 1] + V[b + 1]) / 2, (V[a + 2] + V[b + 2]) / 2, V[a + 3]); neu = true; } }
+      K.set(k, m); return m;
+    };
+    for (let i = 0; i < T.length; i += 3) {
+      let [a, b, c] = [T[i], T[i + 1], T[i + 2]], ab = mitte(a, b), bc = mitte(b, c), ca = mitte(c, a); const n = (ab >= 0) + (bc >= 0) + (ca >= 0);
+      if (!n) { const x = (V[a * 4] + V[b * 4] + V[c * 4]) / 3, y = (V[a * 4 + 1] + V[b * 4 + 1] + V[c * 4 + 1]) / 3, z = (V[a * 4 + 2] + V[b * 4 + 2] + V[c * 4 + 2]) / 3; if (h(x, z) > y + 1) { const m = punkt(x, y, z, V[a * 4 + 3]); N.push(a, b, m, b, c, m, c, a, m); neu = true; } else N.push(a, b, c); continue; }
+      if (n === 3) { N.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca); continue; }
+      while (n === 1 ? ab < 0 : ca >= 0) [a, b, c, ab, bc, ca] = [b, c, a, bc, ca, ab];
+      if (n === 1) N.push(a, ab, c, ab, b, c); else N.push(ab, b, bc, a, ab, bc, a, bc, c);
+    }
+    T = N; if (!neu) break;
+  }
+  return [new Int16Array(V), V.length / 4 > 65535 ? new Uint32Array(T) : new Uint16Array(T)];
+}
+
 export class Welt {
   constructor(scene, renderer, stoffe, stufe) {
     Object.assign(this, { scene, renderer, stoffe, stufe });
@@ -165,9 +190,9 @@ export class Welt {
       const m = o.haus = new THREE.Mesh(g, st.haus); m.scale.setScalar(M); m.castShadow = m.receiveShadow = true; G.add(m);
     }
     if (A('fpos')) {
-      const b = new THREE.InterleavedBuffer(A('fpos'), 4), g = new THREE.BufferGeometry();
+      const [weg, ecken] = anlegen(A('fpos'), A('fidx'), o.hoehe), b = new THREE.InterleavedBuffer(weg, 4), g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('typ', new THREE.InterleavedBufferAttribute(b, 1, 3));
-      g.setIndex(new THREE.BufferAttribute(A('fidx'), 1)); g.computeBoundingSphere();
+      g.setIndex(new THREE.BufferAttribute(ecken, 1)); g.computeBoundingSphere();
       const m = o.weg = new THREE.Mesh(g, st.weg); m.scale.setScalar(M); m.receiveShadow = true; m.renderOrder = 1; m.userData.noAO = true; G.add(m);
     }
     const instanzen = (form, P, D, C, mat, { wirft = false, von = 0, bis = P.length / 4, sph = kugel } = {}) => {

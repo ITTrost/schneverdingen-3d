@@ -40,13 +40,13 @@ export function parken(liste, o, welt) {
   const W = [], L = [], hoehe = (x, z) => welt.hoehe(x, z) - o.gruppe.position.y;
   const imFeld = (x, z) => Math.abs(x - o.t.x) <= 500 && Math.abs(z - o.t.z) <= 500;
   const staemme = []; for (const c of o.zellen || []) for (const q of c.teile) for (let i = 0; i < q.n; i++) staemme.push([q.P[i * 4] * 0.02 + o.t.x, q.P[i * 4 + 2] * 0.02 + o.t.z]);
-  for (const { reihen } of liste) for (const [x0, z0, x1, z1] of reihen) {
+  for (const { reihen, ohneLinien } of liste) for (const [x0, z0, x1, z1] of reihen) {
     if (!imFeld(x0, z0) && !imFeld(x1, z1)) continue;
     const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / BREIT)), dx = (x1 - x0) / l, dz = (z1 - z0) / l, b = l / n;
     for (let i = 0; i <= n; i++) {
       const x = x0 + dx * i * b, z = z0 + dz * i * b; if (!imFeld(x, z)) continue;
       // Linie quer zur Reihe, in vier Stücken dem Gelände nach
-      for (let k = 0; k < 4; k++) { const q = [-0.5 + k / 4, -0.25 + k / 4].map((t) => [[-0.05, t], [0.05, t]].map(([s, u]) => { const a = x + dx * s - dz * u * TIEF, c = z + dz * s + dx * u * TIEF; return [a - o.t.x, hoehe(a, c) + 0.045, c - o.t.z]; })); L.push(...q[0][0], ...q[1][1], ...q[0][1], ...q[0][0], ...q[1][0], ...q[1][1]); }
+      if (!ohneLinien) for (let k = 0; k < 4; k++) { const q = [-0.5 + k / 4, -0.25 + k / 4].map((t) => [[-0.05, t], [0.05, t]].map(([s, u]) => { const a = x + dx * s - dz * u * TIEF, c = z + dz * s + dx * u * TIEF; return [a - o.t.x, hoehe(a, c) + 0.045, c - o.t.z]; })); L.push(...q[0][0], ...q[1][1], ...q[0][1], ...q[0][0], ...q[1][0], ...q[1][1]); }
       if (i === n) continue;
       const mx = x + dx * b / 2, mz = z + dz * b / 2, w = zufall(mx, mz); if (w > BELEGT || staemme.some(([a, c]) => Math.hypot(a - mx, c - mz) < 1.9)) continue;
       const v = (zufall(mz, mx) - 0.5), r = zufall(mx + 7, mz) < 0.5 ? 1 : -1; W.push([mx - dz * v * 0.5, mz + dx * v * 0.5, -dz * r, dx * r, w / BELEGT]);

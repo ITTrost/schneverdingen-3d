@@ -10,6 +10,7 @@
   { "name": "Osterheide", "kind": "Heide", "lon": 9.8359026, "lat": 53.1141171, "zoom": 14, "aliases": ["Heber"] },
   { "name": "Pietzmoor", "kind": "Moor", "lon": 9.8070738, "lat": 53.0913481, "zoom": 14.8, "aliases": ["Moor", "Langeloh"] },
   { "name": "Hof Möhr", "kind": "Hof", "lon": 9.8490481, "lat": 53.0973674, "zoom": 16, "aliases": ["Möhr"] },
+  { "name": "Hof Barrl", "kind": "Hof", "lon": 9.8458376, "lat": 53.1537834, "zoom": 17.6, "aliases": ["Barrl", "Gasthof", "Wintermoor"] },
   { "name": "Hof Tütsberg", "kind": "Hof", "lon": 9.9116064, "lat": 53.1127683, "zoom": 16, "aliases": ["Tütsberg"] },
   { "name": "Bohlenweg im Pietzmoor", "kind": "Moor", "lon": 9.8192576, "lat": 53.0945306, "zoom": 18, "aliases": [] },
   { "name": "Aussichtsturm am Heidegarten", "kind": "Aussicht", "lon": 9.7970813, "lat": 53.1292998, "zoom": 18, "aliases": [] },

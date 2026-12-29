@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Netz, farbe, imVieleck } from './neubau.js';
 import { url } from './welt.js';
+import { hofDinge, hofLinien } from './hof.js';
 
 const M = 0.02, RAD = Math.PI / 180;
 const zufall = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -34,7 +35,7 @@ const bohle = (() => { const g = new THREE.BoxGeometry(1, 0.05, 0.152); g.setAtt
 class Bau {
   constructor(S, x, y, z, r = 0) { Object.assign(this, { S, x, y, z }); this.n = [Math.sin(r * RAD), -Math.cos(r * RAD)]; this.e = [-this.n[1], this.n[0]]; }
   p(u, y, w) { return [this.x + this.e[0] * u + this.n[0] * w, this.y + y, this.z + this.e[1] * u + this.n[1] * w]; }
-  feld(Q, c, b, h) { b ??= Math.hypot(...Q[0].map((v, i) => v - Q[1][i])); h ??= Math.hypot(...Q[1].map((v, i) => v - Q[2][i])); this.S.flaeche(Q.map((q) => this.p(...q)), [[0, 0], [b, 0], [b, h], [0, h]].slice(0, Q.length), c); }
+  feld(Q, c, b, h) { b ??= Math.hypot(...Q[0].map((v, i) => v - Q[1][i])); h ??= Math.hypot(...Q[1].map((v, i) => v - Q[2][i])); this.S.flaeche(Q.map((q) => this.p(...q)), Q.length > 4 ? Q.map((q) => [q[0], q[1]]) : [[0, 0], [b, 0], [b, h], [0, h]].slice(0, Q.length), c); }
   kasten(u0, u1, y0, y1, w0, w1, c) {
     this.feld([[u0, y0, w1], [u1, y0, w1], [u1, y1, w1], [u0, y1, w1]], c); this.feld([[u1, y0, w0], [u0, y0, w0], [u0, y1, w0], [u1, y1, w0]], c); this.feld([[u0, y0, w0], [u0, y0, w1], [u0, y1, w1], [u0, y1, w0]], c);
     this.feld([[u1, y0, w1], [u1, y0, w0], [u1, y1, w0], [u1, y1, w1]], c); this.feld([[u0, y1, w1], [u1, y1, w1], [u1, y1, w0], [u0, y1, w0]], c); this.feld([[u0, y0, w0], [u1, y0, w0], [u1, y0, w1], [u0, y0, w1]], c);
@@ -134,6 +135,8 @@ const LINIEN = {
   steinwall(S, L, y, d) { let i = 0; const r = zufall(21); for (let k = 1; k < L.length; k++) { const [a, e] = [L[k - 1], L[k]], l = Math.hypot(e[0] - a[0], e[1] - a[1]); for (let s = 0; s < l; s += 0.62) for (const h of [0, 0.38]) { const x = a[0] + (e[0] - a[0]) * s / l + (r() - 0.5) * 0.2, z = a[1] + (e[1] - a[1]) * s / l + (r() - 0.5) * 0.2; new Bau(S, x, y(x, z) + h, z, r() * 360).stein(0, 0, 0.8, 0.5, 0.65, glatt(['#8f897d', '#7d766b', '#a19a8d'][i % 3]), i++); } } },
 };
 
+{ const k = { Bau, zufall, holz, glatt, putz: (h) => farbe(h, 'putz'), klinker: (h) => farbe(h, 'klinker'), pfannen: (h) => farbe(h, 'pfannen') }; Object.assign(DINGE, hofDinge(k)); Object.assign(LINIEN, hofLinien(k)); }
+
 export class Ausflug {
   constructor(welt, stoffe) {
     Object.assign(this, { welt, stoffe, gras: bueschel(0.01, 0.49), wolle: bueschel(0.51, 0.99), brocken: new Set() });
@@ -144,13 +147,14 @@ export class Ausflug {
     const D = await this.daten; if (!D || this.welt.kacheln.get(o.t.k) !== o) return;
     const X = o.t.x, Z = o.t.z, drin = (x, z) => Math.abs(x - X) <= 500 && Math.abs(z - Z) <= 500, y = eigen(o), quer = (L) => L.some((p) => p[0] > X - 500) && L.some((p) => p[0] < X + 500) && L.some((p) => p[1] > Z - 500) && L.some((p) => p[1] < Z + 500);   // über Kachelgrenzen hinweg baut jede Kachel ihren Teil
     const S = new Netz();
-    (D.dinge || []).forEach((d, i) => { if (!drin(d.x, d.z)) return; const x = d.x - X, z = d.z - Z; DINGE[d.art]?.(new Bau(S, x, d.y ?? y(x, z) + (d.hoch || 0), z, d.r || 0), d, i, y); });
+    (D.dinge || []).forEach((d, i) => { if (!drin(d.x, d.z)) return; const x = d.x - X, z = d.z - Z; DINGE[d.art]?.(new Bau(S, x, d.y ?? (d.bei ? y(d.bei[0] - X, d.bei[1] - Z) : y(x, z)) + (d.hoch || 0), z, d.r || 0), d, i, y); });
     for (const d of D.linien || []) if (drin(...d.linie[0])) LINIEN[d.art]?.(S, d.linie.map(([x, z]) => [x - X, z - Z]), y, d);
     this.wege = (D.bohlen || []).map((w) => w.linie); for (const w of D.bohlen || []) this.bohlenweg(o, S, w, y, drin);
     if (S.P.length) { const m = new THREE.Mesh(S.form(), this.stoffe.haus); m.castShadow = m.receiveShadow = true; o.gruppe.add(m); }
     this.tafeln(o, (D.tafeln || []), drin, y);
     if (D.uhr && quer([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [D.uhr.x + a * D.uhr.radius, D.uhr.z + b * D.uhr.radius]))) this.uhr(o, D.uhr, y);
     (D.beete || []).forEach((b, i) => { if (quer(b.flaeche)) this.beet(o, b, i, y); });
+    this.straeucher(o, (D.straeucher || []).filter(([x, z]) => drin(x, z)), y);
     for (const k of D.ringe || []) if (drin(k.x, k.z)) this.ringe(o, k, y);
     this.welt.neu = true;
   }
@@ -216,6 +220,16 @@ export class Ausflug {
     this.buesche(o, this.welt.heide.busch, this.stoffe.kraut, L);
   }
 
+  /** Geschnittene Kugeln und Büsche: [x, z, Radius, Höhe, Farbe, Bodenabstand]; ohne Bodenabstand Halbkugeln auf dem Boden. */
+  straeucher(o, L, y) {
+    if (!L.length) return; const P = [], C = [], I = [], r = zufall(77), n = 14, m = 8;
+    for (const [gx, gz, R, H, f, ab] of L) {
+      const x = gx - o.t.x, z = gz - o.t.z, b = y(x, z), c = lin(f || '#4c6a3c'), q = P.length / 3, a0 = ab === undefined ? 0 : -Math.PI / 2;
+      for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) { const v = a0 + (Math.PI / 2 - a0) * j / m, w = i / n * 6.2832, k = ab === undefined ? 0.93 + r() * 0.14 : 0.97 + r() * 0.06, s = (0.55 + 0.5 * (Math.sin(v) * 0.5 + 0.5)) * (0.82 + r() * 0.36); P.push(x + Math.cos(w) * Math.cos(v) * R * k, b + (ab === undefined ? (j ? 0 : -0.15) + Math.sin(v) * H * k : ab + H / 2 + Math.sin(v) * H / 2 * k), z + Math.sin(w) * Math.cos(v) * R * k); C.push(c[0] * s, c[1] * s, c[2] * s); if (j) { const u = q + j * n + i, e = q + j * n + (i + 1) % n; I.push(u - n, u, e, u - n, e, e - n); } }
+    }
+    this.polster(o, P, C, I); const g = o.gruppe.children[o.gruppe.children.length - 1]; if (g) g.castShadow = true;
+  }
+
   /** Labyrinth aus Lavendelreihen: Kreise mit Durchlässen. */
   ringe(o, d, y) {
     const cx = d.x - o.t.x, cz = d.z - o.t.z, r = zufall(3), L = []; const P = [], C = [], I = [], c = lin(d.farbe);
@@ -255,11 +269,11 @@ export class Ausflug {
   tafeln(o, L, drin, y) {
     if (!this.schild) { // alle Tafeln in einem Bild, je 256 × 128 Punkte
       const c = document.createElement('canvas'); c.width = 1024; c.height = 128 * Math.max(1, Math.ceil(L.length / 4)); const g = c.getContext('2d'); this.bild = c;
-      L.forEach((t, i) => { g.save(); g.translate(i % 4 * 256, Math.floor(i / 4) * 128); g.beginPath(); g.rect(0, 0, 256, 128); g.clip(); if (t.farbe) { g.fillStyle = t.farbe; g.fillRect(0, 0, 256, 128); } g.fillStyle = t.textFarbe || '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; const Z = t.text.split('\n'), h = 128 / (Z.length + 0.35), v = (t.b / t.h) / 2; Z.forEach((q, k) => { let p = Math.min(h * 0.8, 92); g.font = `${t.schrift || '600'} ${p}px ${t.fraktur ? 'UnifrakturCook, "Old English Text MT", serif' : 'system-ui, sans-serif'}`; const w = g.measureText(q).width / v; g.save(); g.translate(128, h * (k + 0.68)); g.scale(Math.min(1, 238 / w) / v, Math.min(1, 238 / w) ** 0.5); g.fillText(q, 0, 0); g.restore(); }); g.restore(); });
+      L.forEach((t, i) => { g.save(); g.translate(i % 4 * 256, Math.floor(i / 4) * 128); g.beginPath(); g.rect(0, 0, 256, 128); g.clip(); if (t.farbe) { g.fillStyle = t.farbe; g.fillRect(0, 0, 256, 128); } g.fillStyle = t.textFarbe || '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; const Z = t.text.split('\n'), h = 128 / (Z.length + 0.35), v = (t.b / t.h) / 2; Z.forEach((q, k) => { let p = Math.min(h * 0.8, 92); g.font = `${t.schrift || '600'} ${p}px ${t.fraktur ? 'UnifrakturCook, "Old English Text MT", serif' : t.serif ? 'Rockwell, "Roboto Slab", "Bookman Old Style", Georgia, serif' : 'system-ui, sans-serif'}`; const w = g.measureText(q).width / v; g.save(); g.translate(128, h * (k + 0.68)); g.scale(Math.min(1, 238 / w) / v, Math.min(1, 238 / w) ** 0.5); if (t.umriss) { g.strokeStyle = t.umriss; g.lineWidth = p * 0.22; g.lineJoin = 'round'; g.strokeText(q, 0, 0); } g.fillText(q, 0, 0); g.restore(); }); g.restore(); });
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.schild = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     }
     const P = [], U = [], I = [], n = Math.ceil(L.length / 4);
-    L.forEach((t, i) => { if (!drin(t.x, t.z)) return; const x = t.x - o.t.x, z = t.z - o.t.z, b = new Bau(null, x, y(x, z) + t.y, z, t.r || 0), q = (t.neigung || 0) * RAD, k = P.length / 3, u = i % 4 / 4, v = 1 - (Math.floor(i / 4) + 1) / n;
+    L.forEach((t, i) => { if (!drin(t.x, t.z)) return; const x = t.x - o.t.x, z = t.z - o.t.z, b = new Bau(null, x, (t.bei ? y(t.bei[0] - o.t.x, t.bei[1] - o.t.z) : y(x, z)) + t.y, z, t.r || 0), q = (t.neigung || 0) * RAD, k = P.length / 3, u = i % 4 / 4, v = 1 - (Math.floor(i / 4) + 1) / n;
       for (const [s, h, a, e] of [[-1, 0, 1, 0], [1, 0, 0, 0], [1, 1, 0, 1], [-1, 1, 1, 1]]) { P.push(...b.p(s * t.b / 2, h * t.h * Math.cos(q), (t.vor || 0) - h * t.h * Math.sin(q))); U.push(u + (0.004 + a * 0.992) / 4, v + (0.01 + e * 0.98) / n); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); });
     if (!I.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
     const m = new THREE.Mesh(g, this.schild); m.userData.noAO = true; m.userData.weich = true; m.renderOrder = 2; o.nah.add(m);
