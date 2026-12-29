@@ -249,6 +249,8 @@ def massstab(D, V, base, strasse):
             h = np.where(unten & (t < s['breite'] + 2.2), np.minimum(h, a['bezug'] - .1 - s['tief'] * np.clip(t / s['breite'], 0, 1)), h)
         soll = (a['bezug'] - REF) * EX + h - a['bezug']
         w = weich(1 - distance(points(V[i]), f) / a['rand']) * weich((strasse[i] - .3) / 3)
+        for b in a.get('platz', []):                     # Parkplätze mit Fahrgassen: hier gilt die Platzhöhe, nicht das Längsprofil der Gasse
+            w = np.maximum(w, weich(1 - distance(points(V[i]), Polygon(np.array(b) * [1, -1] + [CX, CY])) / 2.5))
         D[i] += (soll - base[i] - D[i]) * w
     return D
 

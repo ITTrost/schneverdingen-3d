@@ -4,11 +4,11 @@ import { hoeheIn } from './gelaende.js';
 
 const M = 0.02, HOCH = 0.55, Z = 10, RAND = 1.35, HAUS = 128, BAUM = 64;
 // Belag in stoffe.js: 0 Gehweg, 1 Asphalt, 2 Zufahrt, 3 Pfad, 4 Feldweg, 5/11 Pflaster, 6 Markierung, 7 Wasser, 8 Schotter, 9 Bordstein, 10 Schiene
-const RANG = { 7: 1, 8: 2, 10: 3, 4: 4, 3: 5, 2: 6, 0: 7, 9: 8, 5: 9, 11: 9, 12: 9, 13: 9, 14: 9, 6: 10, 1: 10 };
+const RANG = { 7: 1, 8: 2, 10: 3, 4: 4, 3: 5, 2: 6, 0: 7, 9: 8, 5: 9, 11: 9, 12: 9, 13: 9, 14: 9, 15: 9, 16: 9, 17: 9, 18: 9, 19: 9, 20: 9, 21: 9, 6: 10, 1: 10 };
 const FEST = { v: 38, haft: 1, roll: 0.5 }, WEG = { v: 21, haft: 0.72, roll: 1.4, staub: 1 };
-export const BELAG = { 0: FEST, 1: FEST, 2: FEST, 5: FEST, 6: FEST, 9: FEST, 11: FEST, 12: FEST, 13: FEST, 14: WEG, 3: WEG, 4: WEG, 8: { v: 11, haft: 0.6, roll: 2.4, staub: 1 }, 10: { v: 14, haft: 0.7, roll: 2 },
+export const BELAG = { 0: FEST, 1: FEST, 2: FEST, 5: FEST, 6: FEST, 9: FEST, 11: FEST, 12: FEST, 13: FEST, 15: FEST, 16: FEST, 17: { v: 18, haft: 0.8, roll: 1.4 }, 20: WEG, 21: WEG, 14: WEG, 3: WEG, 4: WEG, 8: { v: 11, haft: 0.6, roll: 2.4, staub: 1 }, 10: { v: 14, haft: 0.7, roll: 2 },
   7: { v: 2.5, haft: 0.5, roll: 7, nass: 1 }, wiese: { v: 15, haft: 0.6, roll: 2, staub: 1 } };
-const FARBEN = { grund: [219, 226, 203], baum: [184, 203, 166], haus: [196, 170, 152], 0: [240, 238, 230], 1: [255, 255, 255], 2: [240, 238, 230], 3: [235, 224, 196], 4: [235, 224, 196], 5: [240, 238, 230], 6: [255, 255, 255], 7: [150, 194, 216], 8: [206, 201, 193], 9: [240, 238, 230], 10: [150, 145, 140], 11: [240, 238, 230], 12: [228, 227, 222], 14: [226, 196, 184], 13: [246, 245, 241] };
+const FARBEN = { grund: [219, 226, 203], baum: [184, 203, 166], haus: [196, 170, 152], 0: [240, 238, 230], 1: [255, 255, 255], 2: [240, 238, 230], 3: [235, 224, 196], 4: [235, 224, 196], 5: [240, 238, 230], 6: [255, 255, 255], 7: [150, 194, 216], 8: [206, 201, 193], 9: [240, 238, 230], 10: [150, 145, 140], 11: [240, 238, 230], 12: [228, 227, 222], 14: [226, 196, 184], 13: [246, 245, 241], 15: [238, 236, 230], 16: [214, 140, 124], 17: [142, 184, 146], 18: [178, 212, 152], 19: [190, 216, 164], 20: [232, 186, 156], 21: [206, 210, 184] };
 const LEER = [], schluessel = (i, j) => (i + 50000) * 100000 + j + 50000;
 
 export class Hindernisse {
@@ -115,7 +115,7 @@ export class Hindernisse {
   * zeichneKarte(H) {
     const c = document.createElement('canvas'); c.width = c.height = 1000; const g = c.getContext('2d'), B = g.createImageData(1000, 1000), D = B.data;
     for (let q = 0; q < 1e6; q++) {
-      const v = H.belag[q], t = v & 31, f = v & HAUS ? FARBEN.haus : t ? FARBEN[t - 1] : v & BAUM ? FARBEN.baum : FARBEN.grund;
+      const v = H.belag[q], t = v & 31, f = v & HAUS ? FARBEN.haus : t ? FARBEN[t - 1] || FARBEN.grund : v & BAUM ? FARBEN.baum : FARBEN.grund;
       D[q * 4] = f[0]; D[q * 4 + 1] = f[1]; D[q * 4 + 2] = f[2]; D[q * 4 + 3] = 255;
       if (q % 100000 === 99999) yield;
     }
