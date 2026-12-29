@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { grad } from './geo.js';
 import { oeffnungen, turm, giebelpferde } from './wahrzeichen.js';
+import { ueberdachungen } from './ueberdachung.js';
 import { neubau, anbauten, wandstuecke, plaetze, grundrisse, imVieleck } from './neubau.js';
 
 const M = 0.02, STOFF = { klinker: 0, putz: 1, holz: 4, feldstein: 5, fachwerk: 6 };
@@ -13,8 +14,10 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
   const akten = new Map(), alt = new Map(), strahl = new THREE.Raycaster();
   const kachelVon = (k) => { const o = welt.kacheln.get(k); return o?.gruppe && o.haus ? o : null; };
 
+  let daecher = {};
+  const dachListe = fetch(url('dach.json')).then((r) => r.json()).then((d) => { daecher = d; }).catch((e) => console.warn('dach.json nicht geladen', e));
   const ready = fetch(url('../landmarks.json')).then((r) => r.json()).then((d) => { marken = new Map(d.gebaeude.map((g) => [g.id, g])); platzListe = d.plaetze || []; })
-    .catch((e) => console.warn('landmarks.json nicht geladen', e));
+    .catch((e) => console.warn('landmarks.json nicht geladen', e)).then(() => dachListe);
 
   /** Sachdaten (Adresse, Funktion, Dachform, Höhe) einer Kachel. */
   function akte(k) {
@@ -283,7 +286,7 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
   }
 
   // ---------------------------------------------------------------- Schnittstelle
-  welt.beiKachel = (o) => { plaetze(platzListe, o, welt, platzStoff); if (!o.haus) return; for (const [id, e] of marken) { const bi = o.ids.indexOf(id); if (bi >= 0) try { wendeAn(o, bi, e); } catch (x) { console.error('Gestaltung', id, x); } } };
+  welt.beiKachel = (o) => { plaetze(platzListe, o, welt, platzStoff); if (!o.haus) return; if (daecher[o.t.k]) ueberdachungen(o, new Set(daecher[o.t.k]), marken, stoffe.haus); for (const [id, e] of marken) { const bi = o.ids.indexOf(id); if (bi >= 0) try { wendeAn(o, bi, e); } catch (x) { console.error('Gestaltung', id, x); } } };
   welt.beiEntladen = (o) => { alt.delete(o); if (glanz && glanz.parent === o.gruppe) glanz = null; };
   let letzter = null;
   return {

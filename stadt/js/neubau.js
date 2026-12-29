@@ -5,9 +5,9 @@ import * as THREE from 'three';
 
 const M = { klinker: 0, putz: 1, pfannen: 2, glatt: 3, holz: 4, feldstein: 5, fachwerk: 6, reet: 7 };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), rgb255 = (h) => rgb(h).map((x) => x * 255);
-const farbe = (h, m) => [...rgb(h), M[m] / 255];
+export const farbe = (h, m) => [...rgb(h), M[m] / 255];
 
-class Netz {
+export class Netz {
   constructor() { this.P = []; this.U = []; this.C = []; this.I = []; }
   /** Ebenes, konvexes Vieleck. */
   flaeche(pts, uv, c) { const q = this.P.length / 3; pts.forEach((p, i) => { this.P.push(...p); this.U.push(uv[i][0] * 100, uv[i][1] * 100); this.C.push(...c); }); for (let i = 1; i < pts.length - 1; i++) this.I.push(q, q + i, q + i + 1); }
@@ -15,6 +15,8 @@ class Netz {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('uv0', new THREE.Float32BufferAttribute(this.U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 4)); g.setIndex(this.I); g.computeVertexNormals(); return g;
   }
 }
+/** Teil eines Wandumrisses über (s = 1) oder unter (s = -1) der Höhe h. */
+const ueberHoehe = (L, h, s) => { const R = []; L.forEach((p, i) => { const q = L[(i + 1) % L.length], a = (p[1] - h) * s >= 0, b = (q[1] - h) * s >= 0; if (a) R.push(p); if (a !== b) { const t = (h - p[1]) / (q[1] - p[1]); R.push([p[0] + (q[0] - p[0]) * t, h]); } }); return R; };
 /** Linie um 'o' Meter nach innen versetzen (Gehrung an den Ecken). */
 function versetzt(L, o, zu) {
   const n = L.length, N = []; for (let i = 0; i < (zu ? n : n - 1); i++) { const [a, b] = [L[i], L[(i + 1) % n]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); N.push([-(b[1] - a[1]) / l, (b[0] - a[0]) / l]); }
@@ -131,7 +133,7 @@ export function neubau(e, y0, { X, Z, dazu, neu, an, o, stoffe, welt }) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, w = { ...teil.wand, ...(teil.seiten || {})[seite] }, von = teil.von || 0;
     const e = ([u, y]) => [a[0] + dx * u, y0 + y, a[1] + dz * u], unten = von ? von : -2, oben = Math.max(...umriss.map((p) => p[1]));
     const U = umriss.map(([u, y]) => [u, y <= von + 1e-6 ? unten : y]), so = teil.sockel;
-    if (so && !von) { S.flaeche([[0, unten], [l, unten], [l, so.bis], [0, so.bis]].map(e), [[0, unten], [l, unten], [l, so.bis], [0, so.bis]], farbe(so.farbe, so.material)); const V = U.map(([u, y]) => [u, y === unten ? so.bis : y]); S.flaeche(V.map(e), V, farbe(w.farbe, w.material)); } else S.flaeche(U.map(e), U, farbe(w.farbe, w.material));
+    if (so && !von) { S.flaeche([[0, unten], [l, unten], [l, so.bis], [0, so.bis]].map(e), [[0, unten], [l, unten], [l, so.bis], [0, so.bis]], farbe(so.farbe, so.material)); const V = U.map(([u, y]) => [u, y === unten ? so.bis : y]); S.flaeche(V.map(e), V, farbe(w.farbe, w.material)); } else if (w.ab) { for (const [s, c] of [[-1, teil.wand], [1, w]]) { const V = ueberHoehe(U, w.ab, s); if (V.length > 2) S.flaeche(V.map(e), V, farbe(c.farbe, c.material)); } } else S.flaeche(U.map(e), U, farbe(w.farbe, w.material));
     const drin = (x, y) => umriss.every((p, i) => { const q = umriss[(i + 1) % umriss.length]; return (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) >= -1e-3; });
     const f = { x0: a[0], z0: a[1], dx, dz, nx: -dz, nz: dx, u0: 0, u1: l, unten: von, oben, grund: y0, drin, seite, teil: teile.indexOf(teil), wand: true }; alle.push(f);
     for (const [liste, ziel, vor] of [[teil.fenster, fen, 'Fenster'], [teil.laden, lad, 'Läden']]) for (const x of liste || []) {
