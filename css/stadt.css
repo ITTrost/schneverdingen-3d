@@ -41,3 +41,52 @@ body { background: #b9cbd9; }
 .layers.open { display: block; }
 .layer { padding: 5px 4px; }
 #layers-toggle[aria-expanded="true"] { background: var(--heide-soft); border-color: var(--heide); }
+
+/* Fahrmodus */
+.faehrt .brand, .faehrt .leiste, .faehrt .layers, .faehrt .info, .faehrt .hilfe { display: none !important; }
+.fahrt[hidden] { display: none; }
+.fahrt { user-select: none; -webkit-user-select: none; }
+.f-karte { position: fixed; z-index: 5; left: calc(18px + env(safe-area-inset-left)); bottom: calc(46px + env(safe-area-inset-bottom)); width: 196px; }
+.f-karte canvas { display: block; width: 196px; height: 196px; border-radius: 50%; border: 4px solid rgba(252, 250, 246, 0.95); box-sizing: border-box; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+/* Straßenschild: weiß mit schwarzer Schrift und Rand wie an der Ecke */
+.f-schild { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); margin: 0; padding: 5px 12px; white-space: nowrap; background: #fdfdfb; color: #15171a; border: 2px solid #15171a; outline: 2px solid #fdfdfb; border-radius: 4px; font: 700 15px/1.1 var(--font-ui); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+.f-tacho { position: fixed; z-index: 5; right: calc(18px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); width: 176px; height: 176px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35)); }
+.f-tacho svg { width: 100%; height: 100%; display: block; }
+.f-tacho circle { fill: #15191a; stroke: #e9e6de; stroke-width: 2; }
+.f-tacho .s { stroke: #f3f1ea; stroke-width: 1.6; }
+.f-tacho .z { fill: #f3f1ea; font: 600 11px var(--font-ui); text-anchor: middle; dominant-baseline: central; }
+.f-tacho .n { fill: #ff5a3c; }
+.f-tacho .k { fill: #2a3032; stroke: none; }
+.f-tacho p { position: absolute; inset: auto 0 19px; margin: 0; text-align: center; color: #f3f1ea; line-height: 1; }
+.f-tacho b { display: block; font: 700 28px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.f-tacho span { font-size: 11px; color: #b9bdb4; }
+.f-knoepfe { top: calc(16px + env(safe-area-inset-top)); right: calc(16px + env(safe-area-inset-right)); display: flex; overflow: hidden; }
+.f-knoepfe button { border: 0; border-left: 1px solid var(--line); background: none; color: var(--ink); font: 600 14px/1 var(--font-ui); padding: 12px 14px; cursor: pointer; }
+.f-knoepfe button:first-child { border-left: 0; }
+.f-knoepfe button:hover { background: var(--heide-soft); }
+.fahrt kbd { font: 600 11px/1 var(--font-ui); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; margin: 0 1px 0 7px; color: var(--muted); }
+.f-hilfe { left: 50%; bottom: calc(52px + env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; padding: 10px 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; max-width: calc(100vw - 460px); font-size: 14px; transition: opacity 0.6s; }
+.f-hilfe kbd { margin: 0 2px 0 0; color: var(--ink); }
+.f-hilfe.weg { opacity: 0; pointer-events: none; }
+.f-touch { display: none; }
+@media (max-width: 900px) { .f-hilfe { bottom: auto; top: calc(74px + env(safe-area-inset-top)); max-width: calc(100vw - 40px); } }
+@media (pointer: coarse) {
+  .f-hilfe, .fahrt kbd { display: none; }
+  .f-karte { left: calc(12px + env(safe-area-inset-left)); bottom: auto; top: calc(66px + env(safe-area-inset-top)); width: 124px; }
+  .f-karte canvas { width: 124px; height: 124px; border-width: 3px; }
+  .f-schild { font-size: 13px; padding: 4px 9px; left: 0; transform: none; }
+  .f-knoepfe { top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
+  .f-knoepfe button { padding: 14px 11px; font-size: 13px; }
+  .f-tacho { width: auto; height: auto; bottom: auto; top: calc(66px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); filter: none; }
+  .f-tacho svg { display: none; }
+  .f-tacho p { position: static; display: flex; align-items: baseline; gap: 4px; padding: 7px 12px; border-radius: 10px; background: rgba(21, 25, 26, 0.85); }
+  .f-tacho b { font-size: 24px; }
+  .f-touch { position: fixed; z-index: 5; inset: auto 0 calc(62px + env(safe-area-inset-bottom)); padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); display: flex; justify-content: space-between; align-items: end; pointer-events: none; }
+  .f-touch div { display: grid; grid-template-columns: auto auto; gap: 10px; }
+  .f-touch button { pointer-events: auto; touch-action: none; width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.75); background: rgba(21, 25, 26, 0.5); color: #fff; font: 700 14px/1 var(--font-ui); padding: 0; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+  .f-touch svg { width: 34px; height: 34px; fill: currentColor; }
+  .f-touch .klein { height: 44px; border-radius: 22px; grid-column: 1 / 3; justify-self: end; }
+  .f-touch .gas { background: rgba(123, 47, 120, 0.75); }
+  .f-touch .an { background: rgba(255, 255, 255, 0.85); color: #15191a; }
+}
+@media (max-width: 760px) and (pointer: fine) { .f-karte, .f-karte canvas { width: 140px; } .f-karte canvas { height: 140px; } .f-tacho { width: 130px; height: 130px; } .f-tacho p { bottom: 10px; } .f-tacho b { font-size: 22px; } }

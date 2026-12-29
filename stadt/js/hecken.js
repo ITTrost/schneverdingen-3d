@@ -16,10 +16,10 @@ export class Hecken {
   /** Beim Laden einer Kachel: alle Hecken darin als ein Netz. */
   async kachel(o) {
     const D = (await this.daten)[o.t.k]; if (!D || this.welt.kacheln.get(o.t.k) !== o) return;
-    const P = [], NN = [], C = [], I = [], f = new THREE.Color();
+    const P = [], NN = [], C = [], I = [], f = new THREE.Color(), lage = [];
     for (let i = 0; i < D.length; i += 8) {
       const x0 = D[i] / 10, z0 = D[i + 1] / 10, x1 = D[i + 2] / 10, z1 = D[i + 3] / 10, h = D[i + 4] / 10, l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(3, Math.ceil(l / 0.9)), r = zufall(1 + Math.abs(D[i] * 31 + D[i + 1]) % 99991);
-      const ux = (x1 - x0) / l, uz = (z1 - z0) / l, b = 0.85 + h * 0.12, o0 = P.length / 3;
+      const ux = (x1 - x0) / l, uz = (z1 - z0) / l, b = 0.85 + h * 0.12, o0 = P.length / 3; lage.push([x0, z0, x1, z1, h, o0, n]);
       f.setRGB(D[i + 5] / 255, D[i + 6] / 255, D[i + 7] / 255, THREE.SRGBColorSpace);
       const hell = 0.075 + 0.35 * Math.min(0.16, f.g), rot = f.r > f.g * 1.2;      // Buchen und Berberitzen bleiben rötlich
       const c = rot ? [hell * 1.05, hell * 0.66, hell * 0.5] : [hell * (0.5 + 0.25 * Math.min(1, f.r / f.g)), hell, hell * 0.34];
@@ -39,6 +39,6 @@ export class Hecken {
     for (const [name, a] of [['position', P], ['normal', NN], ['color', C]]) g.setAttribute(name, new THREE.Float32BufferAttribute(a, 3));
     g.setIndex(P.length / 3 < 65536 ? new THREE.Uint16BufferAttribute(I, 1) : new THREE.Uint32BufferAttribute(I, 1));
     const m = new THREE.Mesh(g, this.stoff); m.castShadow = m.receiveShadow = true; m.userData.noAO = true; m.matrixAutoUpdate = false;
-    m.visible = false; o.hecken = m; o.gruppe.add(m); this.welt.neu = true;
+    m.visible = false; o.hecken = m; o.heckenLage = lage; o.gruppe.add(m); this.welt.neu = true;
   }
 }

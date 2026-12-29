@@ -55,10 +55,10 @@ export class Heide {
     o.heideZellen = new Map();
     for (const [i, [x, z, n]] of HERDEN.entries()) {
       if (Math.abs(x - o.t.x) > 500 || Math.abs(z - o.t.z) > 500) continue;
-      const r = zufall(i + 40), P = [], D = [], C = [], blick = r() * 6.28;
+      const r = zufall(i + 40), P = [], D = [], C = [], blick = r() * 6.28; o.herde ||= [];
       for (let k = 0; k < n; k++) {
         const a = r() * 6.28, d = Math.sqrt(r()) * 15, px = x - o.t.x + Math.cos(a) * d * 1.5, pz = z - o.t.z + Math.sin(a) * d, w = blick + (r() - 0.5) * 2.2, s = 36 + r() * 9 - (k % 5 === 0 ? 11 : 0), f = 200 + r() * 55;
-        P.push(px / M, (this.welt.hoehe(px + o.t.x, pz + o.t.z) - o.yref) / M, pz / M, Math.atan2(Math.sin(w), Math.cos(w)) / Math.PI * 32767); D.push(s, s, 0, 0); C.push(f, f, f, 255);
+        P.push(px / M, (this.welt.hoehe(px + o.t.x, pz + o.t.z) - o.yref) / M, pz / M, Math.atan2(Math.sin(w), Math.cos(w)) / Math.PI * 32767); o.herde.push([px + o.t.x, pz + o.t.z]); D.push(s, s, 0, 0); C.push(f, f, f, 255);
       }
       const m = o.instanzen(this.schaf, new Int16Array(P), new Uint8Array(D), new Uint8Array(C), this.stoffe.stein, { wirft: true }); m.userData.noAO = true; o.nah.add(m);
     }

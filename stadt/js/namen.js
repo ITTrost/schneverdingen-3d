@@ -41,7 +41,7 @@ export class Namen {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const hoch = Math.max(5, p.y - hoehe(p.x, p.z)), d0 = p.distanceTo(ziel);
 
-    if (this.an) for (const [name, r, x, z] of this.daten.orte.slice().sort((a, b) => a[1] - b[1])) {
+    if (this.an && !this.fahrt) for (const [name, r, x, z] of this.daten.orte.slice().sort((a, b) => a[1] - b[1])) {
       const d = Math.hypot(x - p.x, z - p.z, hoch);
       if (d > WEIT_ORT[r] || d < (r ? 350 : 1300)) continue;
       const q = this.px(x, hoehe(x, z) + 25 + d * 0.02, z); if (!q) continue;
@@ -54,13 +54,13 @@ export class Namen {
       const [, gruppe, r, x, z] = o, bus = gruppe === 0;
       if (bus ? !(this.bus || (this.an && r === 0)) : !this.an) continue;
       const d = Math.hypot(x - p.x, z - p.z, hoch * 0.8);
-      if (d < (bus && this.bus ? 2500 : WEIT_POI[r])) nah.push([r * 260 + d, o, d]);
+      if (d < (bus && this.bus ? 2500 : WEIT_POI[r]) * (this.fahrt ? 0.3 : 1)) nah.push([r * 260 + d, o, d]);
     }
     nah.sort((a, b) => a[0] - b[0]);
     const font = '600 13px "Source Sans 3", "Segoe UI", system-ui, sans-serif';
     let zahl = 0;
     for (const [, o, d] of nah) {
-      if (zahl > 32) break;
+      if (zahl > (this.fahrt ? 7 : 32)) break;
       const [name, gruppe, , x, z, hh] = o, y = hoehe(x, z), q = this.px(x, y + hh + 3 + d * 0.012, z), u = q && this.px(x, y + hh * 0.85, z);
       if (!q || !u) continue;
       const b = this.misst(font, name) / 2;

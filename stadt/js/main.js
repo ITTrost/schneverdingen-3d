@@ -65,7 +65,7 @@ if (stufe.ao) {
   const farbe = new THREE.Color();
   ao._renderOverride = (r, _m, ziel) => {
     const alt = [], weg = [];
-    scene.traverseVisible((o) => { if (!o.isMesh) return; if (o.userData.noAO) weg.push(o); else { alt.push([o, o.material]); o.material = S.nBasis; } });
+    scene.traverseVisible((o) => { if (!o.isMesh && !o.isPoints) return; if (o.userData.noAO) weg.push(o); else { alt.push([o, o.material]); o.material = S.nBasis; } });
     weg.forEach((o) => { o.visible = false; });
     r.getClearColor(farbe); const a = r.getClearAlpha();
     r.setRenderTarget(ziel); r.setClearColor(0x7777ff, 1); r.clear(); r.render(scene, kamera); r.setClearColor(farbe, a);
@@ -118,7 +118,9 @@ function fliege(a, { dauer, linear, fertig } = {}) {
 }
 function brichAb() { const f = flug; flug = null; f?.fertig?.(); }
 
+let fahrt = null;                                                   // Fahrmodus, erst beim ersten Einsteigen geladen
 function bewege(jetzt) {
+  if (fahrt?.schritt(jetzt)) return true;
   if (flug) {
     const f = flug, t = Math.min(1, (jetzt - f.t0) / f.dauer), s = f.linear ? t : t * t * t * (t * (t * 6 - 15) + 10), m = (k) => f.von[k] + (f.a[k] - f.von[k]) * s;
     // Entfernung im Verhältnis ändern, auf langen Strecken zwischendurch höher fliegen
@@ -148,7 +150,7 @@ function zeichne() {
   kamera.near = THREE.MathUtils.clamp(Math.min(boden, d) * 0.12, 0.4, 60); kamera.updateProjectionMatrix();
   scene.fog.near = 1500 + d * 1.5; scene.fog.far = 14000 + d * 3;
   if (ebenen) ebenen.k.value = 2 * Math.tan(kamera.fov * Math.PI / 360) / innerHeight;
-  himmel.schatten(steuer.target, d, neuGeladen); neuGeladen = false;
+  himmel.schatten(steuer.target, fahrt?.an ? 150 : d, neuGeladen); neuGeladen = false;
   if (composer) { ao.enabled = !aoAus && d < 2600; composer.render(); } else renderer.render(scene, kamera);
   namen?.zeichne(kamera, steuer.target);
 }
@@ -199,7 +201,7 @@ function initKlick(gebaeude, info, bearbeiten) {
   const el = renderer.domElement; let start = null, nr = 0;
   el.addEventListener('pointerdown', (e) => { start = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY, e.timeStamp] : null; });
   el.addEventListener('pointerup', async (e) => {
-    if (!start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 7 || e.timeStamp - start[2] > 600) return;
+    if (!start || fahrt?.an || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 7 || e.timeStamp - start[2] > 600) return;
     const my = ++nr, o = !bearbeiten && namen.bei(e.clientX, e.clientY);
     if (o) { info.zeige(o[3], o[4], o[0]); return; }
     const f = await gebaeude.finde(e.clientX, e.clientY); if (my !== nr) return;
@@ -231,9 +233,10 @@ function kartenErsatz() {
 
 // ---------------------------------------------------------------- Adresse zum Teilen: #blick=x,z,Entfernung,Richtung,Neigung
 let adresszeile = '';
+const startAdresse = location.hash;
 function merkeBlick() {
   if (flug) return;
-  const a = ansicht(), h = `#blick=${Math.round(a.x)},${Math.round(a.z)},${Math.round(a.d)},${Math.round(a.blick)},${Math.round(a.neigung)}`;
+  const a = ansicht(), h = fahrt?.an ? `#fahren=${Math.round(a.x)},${Math.round(a.z)},${Math.round(a.blick)}` : `#blick=${Math.round(a.x)},${Math.round(a.z)},${Math.round(a.d)},${Math.round(a.blick)},${Math.round(a.neigung)}`;
   if (h !== adresszeile) { adresszeile = h; history.replaceState(null, '', h); }
 }
 function ausAdresse() {
@@ -295,13 +298,30 @@ try {
   $('weiter').addEventListener('click', () => fliege({ d: Math.min(8000, ansicht().d * 1.7) }, { dauer: 450 }));
   $('norden').addEventListener('click', () => fliege({ blick: 0 }, { dauer: 700 }));
   $('oben').addEventListener('click', () => { const a = ansicht(); fliege({ neigung: a.neigung > 75 ? 32 : 88, d: Math.max(a.d, 120) }, { dauer: 900 }); });
+  // Fahrmodus: an der angesehenen Stelle einsteigen, aus der Ferne am Rathaus
+  let laedtFahrt = null;
+  const losfahren = async (x, z, blick) => {
+    if (fahrt?.an || laedtFahrt) return;
+    info.close(); zeigeEbenen(false); brichAb(); setzeRand(0); melde('Das Auto wird bereitgestellt …');
+    const vorher = { ...stufe };
+    try {
+      laedtFahrt = fahrt ? null : import('./fahren.js').then(({ fahrmodus }) => fahrmodus({ welt, scene, kamera, steuer, renderer, himmel, url, ruhig: reducedMotion, melde, schattenNeu: () => { neuGeladen = true; },
+        beiEnde: (a) => { namen.fahrt = false; stufe.reichweite = Math.max(stufe.reichweite, fahrt.weit || 0); groesse(); fliege({ ...a, d: 60, neigung: 22 }, { dauer: 0 }); } }));
+      if (laedtFahrt) fahrt = await laedtFahrt;
+    } catch (e) { console.error('Fahrmodus nicht geladen', e); melde('Der Fahrmodus konnte nicht geladen werden. Bitte noch einmal versuchen.'); setTimeout(() => melde(''), 4000); return; } finally { laedtFahrt = null; }
+    fahrt.weit = vorher.reichweite; stufe.reichweite = Math.min(stufe.reichweite, 1500); namen.fahrt = true;   // im Tal sieht man nicht weiter: weniger laden, ruhigeres Bild
+    fahrt.einsteigen(x, z, Math.atan2(Math.sin(blick * Math.PI / 180), -Math.cos(blick * Math.PI / 180)));
+  };
+  $('losfahren').addEventListener('click', () => { const a = ansicht(); if (a.d > 1000) losfahren(-14, -60, 0); else losfahren(a.x, a.z, a.blick); });
+  const vonFahrt = (/fahren=([-\d.,]+)/.exec(startAdresse) || [])[1]?.split(',').map(Number);
+  if (vonFahrt?.length === 3 && vonFahrt.every(Number.isFinite)) { fliege({ x: vonFahrt[0], z: vonFahrt[1], d: 40, blick: vonFahrt[2], neigung: 15 }, { dauer: 0 }); losfahren(...vonFahrt); }
   addEventListener('resize', groesse);
-  addEventListener('hashchange', () => { if (location.hash !== adresszeile) { const a = ausAdresse(); if (a) fliege(a); } });
+  addEventListener('hashchange', () => { if (location.hash !== adresszeile) { const a = ausAdresse(); if (a) { fahrt?.aussteigen(); fliege(a); } } });
   setInterval(merkeBlick, 1000);
   for (const e of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(e, () => { flug = null; document.body.classList.add('bewegt'); }, { passive: true });
   renderer.domElement.addEventListener('webglcontextlost', () => melde('Die Grafik wurde unterbrochen. Bitte die Seite neu laden.'));
   requestAnimationFrame(schritt);
-  window.stadt = { welt, kamera, steuer, renderer, himmel, scene, fliege, ansicht, ort, grad, stufe, gebaeude, namen, setzeZeit, stand: () => ({ offen: welt.offen, laden: welt.laden, kacheln: welt.kacheln.size, dpr, aoAus }) };
+  window.stadt = { welt, kamera, steuer, renderer, himmel, scene, fliege, ansicht, ort, grad, stufe, gebaeude, namen, setzeZeit, get fahrt() { return fahrt; }, stand: () => ({ offen: welt.offen, laden: welt.laden, kacheln: welt.kacheln.size, dpr, aoAus }) };
 } catch (e) {
   console.error(e);
   melde('Die Stadt konnte nicht geladen werden. Bitte prüfe die Verbindung und lade die Seite neu.');

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Schneverdingen 3D</title>
-  <meta name="description" content="Schneverdingen als 3D-Szene: Orte suchen, Gebäude ansehen, Kartenebenen einblenden und einen Rundflug durch die Heide machen.">
+  <meta name="description" content="Schneverdingen als 3D-Szene: Orte suchen, Gebäude ansehen, Kartenebenen einblenden, durch die Heide fliegen und mit dem Auto durch die Straßen fahren.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
@@ -31,7 +31,14 @@
     "./stadt/js/info.js": "./stadt/js/info.js?v=__VERSION__",
     "./stadt/js/heide.js": "./stadt/js/heide.js?v=__VERSION__",
     "./stadt/js/neubau.js": "./stadt/js/neubau.js?v=__VERSION__",
-    "./stadt/js/wahrzeichen.js": "./stadt/js/wahrzeichen.js?v=__VERSION__"
+    "./stadt/js/wahrzeichen.js": "./stadt/js/wahrzeichen.js?v=__VERSION__",
+    "./stadt/js/fahren.js": "./stadt/js/fahren.js?v=__VERSION__",
+    "./stadt/js/hecken.js": "./stadt/js/hecken.js?v=__VERSION__",
+    "./stadt/js/hindernisse.js": "./stadt/js/hindernisse.js?v=__VERSION__",
+    "./stadt/js/neubauten.js": "./stadt/js/neubauten.js?v=__VERSION__",
+    "./stadt/js/parken.js": "./stadt/js/parken.js?v=__VERSION__",
+    "./stadt/js/ueberdachung.js": "./stadt/js/ueberdachung.js?v=__VERSION__",
+    "./stadt/js/wagen.js": "./stadt/js/wagen.js?v=__VERSION__"
   } }
   </script>
 </head>
@@ -60,6 +67,10 @@
       <button id="tour-start" class="btn btn-primary">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
         <span>Heide-Tour<span class="long"> starten</span></span>
+      </button>
+      <button type="button" id="losfahren" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11 6.6 6.4A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.4L19 11a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1h-11v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2Zm2.2 0h9.6l-1.2-3.6a.6.6 0 0 0-.6-.4H9a.6.6 0 0 0-.6.4ZM6.7 15a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm10.6 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z"/></svg>
+        Losfahren
       </button>
       <button type="button" class="btn" data-ansicht="uebersicht">Übersicht</button>
       <button type="button" class="btn" data-ansicht="innenstadt">Innenstadt</button>

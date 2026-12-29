@@ -21,6 +21,21 @@ async function entpacke(n) {
 }
 const ARTEN = { i1: Int8Array, u1: Uint8Array, i2: Int16Array, u2: Uint16Array, u4: Uint32Array };
 
+/** Liefert eine Prüfung: Steht ein Stamm mitten auf der Fahrbahn (ringsum 1,3 m Asphalt)? Das Luftbild sieht nur die Krone über der Straße. */
+function mittenAufStrasse(g) {
+  if (!g) return () => false;
+  const A = g.attributes.position.data.array, J = g.index.array, Z = new Map(), W = 400;          // Zellen von 8 m
+  for (let i = 0; i < J.length; i += 3) {
+    const a = J[i] * 4, b = J[i + 1] * 4, c = J[i + 2] * 4; if (A[a + 3] !== 1) continue;
+    const t = [A[a], A[a + 2], A[b], A[b + 2], A[c], A[c + 2]];
+    for (let u = Math.floor(Math.min(t[0], t[2], t[4]) / W); u <= Math.floor(Math.max(t[0], t[2], t[4]) / W); u++) for (let v = Math.floor(Math.min(t[1], t[3], t[5]) / W); v <= Math.floor(Math.max(t[1], t[3], t[5]) / W); v++) { const k = u * 1000 + v; if (!Z.has(k)) Z.set(k, []); Z.get(k).push(t); }
+  }
+  const auf = (x, z) => (Z.get(Math.floor(x / W) * 1000 + Math.floor(z / W)) || []).some((t) => {
+    const s = (i, j) => (t[j] - t[i]) * (z - t[i + 1]) - (t[j + 1] - t[i + 1]) * (x - t[i]), a = s(0, 2), b = s(2, 4), c = s(4, 0); return (a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0);
+  });
+  return (x, z) => auf(x, z) && auf(x + 65, z) && auf(x - 65, z) && auf(x, z + 65) && auf(x, z - 65);
+}
+
 export class Welt {
   constructor(scene, renderer, stoffe, stufe) {
     Object.assign(this, { scene, renderer, stoffe, stufe });
@@ -177,16 +192,17 @@ export class Welt {
       }
     }
     const LP = A('lampen');
-    if (LP) { const n = LP.length / 4, D = new Uint8Array(n * 4).fill(40), C = new Uint8Array(n * 4).fill(255), m = instanzen(this.laterne, LP, D, C, st.rahmen, { wirft: true }); m.userData.noAO = true; o.nah.add(m);
-      o.licht = new THREE.Group(); for (const [f, s] of [[this.lampenkopf, st.kopf], [this.lichtkreis, st.kreis]]) { const l = instanzen(f, LP, D, C, s); l.receiveShadow = false; l.renderOrder = 3; l.userData.noAO = true; o.licht.add(l); } G.add(o.licht); }
+    if (LP) { const n = LP.length / 4, D = new Uint8Array(n * 4).fill(40), C = new Uint8Array(n * 4).fill(255), m = instanzen(this.laterne, LP, D, C, st.rahmen, { wirft: true }); m.userData.noAO = true; o.nah.add(m); o.laternen = { P: LP, D, netze: [m] };
+      o.licht = new THREE.Group(); for (const [f, s] of [[this.lampenkopf, st.kopf], [this.lichtkreis, st.kreis]]) { const l = instanzen(f, LP, D, C, s); l.receiveShadow = false; l.renderOrder = 3; l.userData.noAO = true; o.licht.add(l); o.laternen.netze.push(l); } G.add(o.licht); }
     // Bäume in 250-m-Zellen mit drei Detailstufen
     o.zellen = [];
     const BP = A('baumP');
     if (BP) {
       const BD = A('baumD'), BC = A('baumC'), wahl = (l, a) => { const r = new a.constructor(l.length * 4); l.forEach((q, j) => r.set(a.subarray(q * 4, q * 4 + 4), j * 4)); return r; };
+      const mitten = mittenAufStrasse(o.weg?.geometry);
       for (let z = 0; z < 16; z++) {
         const a = meta.zellen[z], b = meta.zellen[z + 1]; if (a === b) continue;
-        const l = [[], []]; for (let i = a; i < b; i++) l[BD[i * 4 + 2] ? 1 : 0].push(i);
+        const l = [[], []]; for (let i = a; i < b; i++) if (!mitten(BP[i * 4], BP[i * 4 + 2])) l[BD[i * 4 + 2] ? 1 : 0].push(i);
         const mx = -375 + (z % 4) * 250, mz = -375 + Math.floor(z / 4) * 250, my = BP[a * 4 + 1] * M;
         o.zellen.push({ m: new THREE.Vector3(mx, my, mz), sph: new THREE.Sphere(new THREE.Vector3(mx, my + 10, mz), 200), teile: l.filter((q) => q.length).map((q) => ({ nadel: q === l[1], P: wahl(q, BP), D: wahl(q, BD), C: wahl(q, BC), n: q.length })), stufe: -1, g: null });
       }

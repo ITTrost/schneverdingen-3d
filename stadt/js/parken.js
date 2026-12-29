@@ -29,6 +29,13 @@ function auto() {
   return form;
 }
 
+/** Geparktes Auto i auf das Gelände stellen; w = Blickrichtung (0 = nach Süden). */
+export function stelle(o, i, { x, z, w }, welt) {
+  const V = (...a) => new THREE.Vector3(...a), h = (a, b) => welt.hoehe(a, b), vx = Math.sin(w), vz = Math.cos(w);
+  const vor = V(vx, (h(x + vx, z + vz) - h(x - vx, z - vz)) / 2, vz).normalize(), seit = V(vz, (h(x + vz, z - vx) - h(x - vz, z + vx)) / 2, -vx).normalize(), hoch = V().crossVectors(vor, seit).normalize();
+  o.autos.netz.setMatrixAt(i, new THREE.Matrix4().makeBasis(seit.crossVectors(hoch, vor), hoch, vor).setPosition(x - o.t.x, h(x, z) - o.gruppe.position.y + 0.03, z - o.t.z));
+}
+
 export function parken(liste, o, welt) {
   const W = [], L = [], hoehe = (x, z) => welt.hoehe(x, z) - o.gruppe.position.y;
   const imFeld = (x, z) => Math.abs(x - o.t.x) <= 500 && Math.abs(z - o.t.z) <= 500;
@@ -52,11 +59,8 @@ export function parken(liste, o, welt) {
   }
   if (!W.length) return;
   lack ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.15 });
-  const m = new THREE.InstancedMesh(auto(), lack, W.length), M = new THREE.Matrix4(), farbe = new THREE.Color(), V = () => new THREE.Vector3();
-  W.forEach(([x, z, vx, vz, w], i) => {
-    const vor = V().set(vx, (hoehe(x + vx, z + vz) - hoehe(x - vx, z - vz)) / 2, vz).normalize(), seit = V().set(vz, (hoehe(x + vz, z - vx) - hoehe(x - vz, z + vx)) / 2, -vx).normalize(), hoch = V().crossVectors(vor, seit).normalize();
-    M.makeBasis(seit.crossVectors(hoch, vor), hoch, vor).setPosition(x - o.t.x, hoehe(x, z) + 0.03, z - o.t.z);
-    m.setMatrixAt(i, M); m.setColorAt(i, farbe.set(LACK[Math.floor(w * LACK.length) % LACK.length]));
-  });
+  const m = new THREE.InstancedMesh(auto(), lack, W.length), farbe = new THREE.Color(), lage = W.map(([x, z, vx, vz]) => ({ x, z, w: Math.atan2(vx, vz) }));
+  o.autos = { netz: m, liste: lage };
+  W.forEach(([, , , , w], i) => { stelle(o, i, lage[i], welt); m.setColorAt(i, farbe.set(LACK[Math.floor(w * LACK.length) % LACK.length])); });
   m.computeBoundingSphere(); m.castShadow = m.receiveShadow = true; o.nah.add(m);
 }
