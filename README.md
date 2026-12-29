@@ -11,6 +11,7 @@ Die Startseite ist eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, 
 | `stadt/js/main.js` | Kamera, Bedienung, Ansichten (`ANSICHTEN`), Qualitätsstufen je Gerät (`STUFEN`) |
 | `stadt/js/welt.js` | lädt die 1-km-Kacheln rund um den Blickpunkt, wählt Detailstufen |
 | `stadt/js/ueberdachung.js` | Carports, Terrassen- und Vordächer als Dach auf Pfosten (Liste: `tools/stadt_dach.py`) |
+| `stadt/js/parken.js` | Stellplätze und geparkte Autos auf den Supermarkt-Parkplätzen, Reihen nach dem Luftbild aus `data/stadt/parken.json` |
 | `stadt/js/neubauten.js` | rund 230 Neubauten, die im amtlichen Modell noch fehlen, aus `data/stadt/neubauten.json` |
 | `stadt/js/hecken.js` | Hecken an den Gartengrenzen aus `data/stadt/hecken.json` |
 | `stadt/js/stoffe.js` | Materialien und Formen: Klinker, Dach, Wege, Fenster, Bäume |
