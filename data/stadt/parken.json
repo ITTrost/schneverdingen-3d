@@ -17,6 +17,8 @@
   {"name": "Camp Reinsehlen, Verwaltung", "reihen": [[1977.5, -3098.5, 1987.5, -3107.5], [1996, -3104.5, 2008, -3092.5]]},
   {"name": "Camp Reinsehlen, Straße", "reihen": [[1944.5, -3112.5, 1968, -3090]]},
   {"name": "Camp Reinsehlen, Hallen", "reihen": [[1983.2, -2938.5, 1983.2, -2916]]},
-  {"name": "Camp Reinsehlen, HöhenwegArena", "reihen": [[2139.2, -2704.6, 2174.4, -2753]], "ohneLinien": true}
+  {"name": "Camp Reinsehlen, HöhenwegArena", "reihen": [[2139.2, -2704.6, 2174.4, -2753]], "ohneLinien": true},
+  {"name": "KGS West", "reihen": [[803.6, -163, 813.4, -179.4]]},
+  {"name": "KGS Nord", "reihen": [[1004.5, -249.5, 972.5, -269], [960.5, -267.3, 993.5, -246.4]]}
  ]
 }

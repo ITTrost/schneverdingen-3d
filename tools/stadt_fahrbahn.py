@@ -236,6 +236,9 @@ def massstab(D, V, base, strasse):
         for x, z, r, y in a.get('eben', []):
             t = np.hypot(V[i, 0] - CX - x, V[i, 1] - CY + z)
             h += (y - h) * weich((r + 1.5 - t) / 1.5)
+        for b in a.get('ebenen', []):                    # ebene Vielecke, etwa Hof und Bauplatz, mit sanftem Rand
+            t = distance(points(V[i]), Polygon(np.array(b['flaeche']) * [1, -1] + [CX, CY]))
+            h += (b['hoehe'] - h) * weich(1 - t / b.get('rand', 3))
         for b in a.get('becken', []):                    # Wasserbecken mit steilen Wänden (Wände: eigenes Modell)
             h[contains(Polygon(np.array(b['flaeche']) * [1, -1] + [CX, CY]), points(V[i]))] = b['hoehe']
         for s in a.get('stufen', []):

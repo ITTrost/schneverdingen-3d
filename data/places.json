@@ -29,5 +29,10 @@
   { "name": "Gasthaus der Lodge Reinsehlen", "kind": "Restaurant", "lon": 9.81934, "lat": 53.145995, "zoom": 17.5, "aliases": ["Alfred Toepfer Akademie", "NNA"] },
   { "name": "HöhenwegArena", "kind": "Kletterpark", "lon": 9.820194, "lat": 53.142978, "zoom": 17, "aliases": ["Hochseilgarten", "Kletterpark", "Panzerwaschanlage"] },
   { "name": "Knickpyramide", "kind": "Kunst", "lon": 9.817818, "lat": 53.144981, "zoom": 18.5, "aliases": ["Pyramide Camp Reinsehlen"] },
-  { "name": "Trafohaus Camp Reinsehlen", "kind": "Kunst", "lon": 9.824726, "lat": 53.150102, "zoom": 18, "aliases": ["Streifenhaus"] }
+  { "name": "Trafohaus Camp Reinsehlen", "kind": "Kunst", "lon": 9.824726, "lat": 53.150102, "zoom": 18, "aliases": ["Streifenhaus"] },
+  { "name": "KGS Schneverdingen", "kind": "Schule", "lon": 9.800209, "lat": 53.12064, "zoom": 17.5, "aliases": ["Kooperative Gesamtschule", "Gesamtschule Schneverdingen", "KGS Hauptgebäude", "Kreisvolkshochschule", "Forum", "Am Timmerahde"] },
+  { "name": "KGS Neubau", "kind": "Schule", "lon": 9.802659, "lat": 53.120605, "zoom": 17.5, "aliases": ["KGS Erweiterungsbau", "Neues Schulgebäude"] },
+  { "name": "Sporthalle Timmerahde", "kind": "Sport", "lon": 9.802042, "lat": 53.121185, "zoom": 17.5, "aliases": ["KGS-Sporthalle", "Turnhalle KGS", "Großsporthalle"] },
+  { "name": "Mensa und Medienoase", "kind": "Schule", "lon": 9.800139, "lat": 53.120137, "zoom": 18, "aliases": ["KGS Mensa", "Medienoase", "Ganztagsgebäude"] },
+  { "name": "KGS Nebengebäude", "kind": "Schule", "lon": 9.797525, "lat": 53.119363, "zoom": 17.5, "aliases": ["Nebengebäude KGS", "Jahrgang 5 und 6"] }
 ]
