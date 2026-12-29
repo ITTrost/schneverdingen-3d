@@ -115,8 +115,11 @@ export function stoffe(renderer) {
       ['#include <color_fragment>', `
         float mass=vMat==0?1.:vMat==1?.7:vMat==2?.42:vMat==3?.5:vMat==4||vMat==8?1.:vMat==5||vMat==7?.5:.33;
         vec4 tx=texture(stoff,vec3(vM*mass,float(vMat==8?4:vMat)));hoeh=tx.a;
+        // Heller Klinker ist gleichmäßiger gebrannt: ruhigeres Muster, Farbe bleibt satt
+        float hell=vMat==0?smoothstep(.56,.76,dot(vColor.rgb,vec3(.3,.6,.1))):0.;
+        if(hell>0.){vec3 mitte=textureLod(stoff,vec3(vM,0.),9.).rgb;float tg=dot(tx.rgb,vec3(.3,.6,.1)),mg=dot(mitte,vec3(.3,.6,.1));tx.rgb=mix(tx.rgb,vec3(mix(mg,tg,.35))*1.06,hell);}
         vec3 c=pow(vColor.rgb,vec3(2.2))*pow(tx.rgb,vec3(2.2));
-        if(vMat!=2&&vMat!=3&&vMat<7){c*=mix(.8,1.,smoothstep(0.,2.,vM.y));c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,vMat==0||vMat==6?.64:.85)*1.12;if(vM.y<.42)c=mix(c,vec3(.13,.12,.11),.75);}
+        if(vMat!=2&&vMat!=3&&vMat<7){c*=mix(.8,1.,smoothstep(0.,2.,vM.y));c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,vMat==0||vMat==6?mix(.64,.95,hell):.85)*1.12;if(vM.y<.42)c=mix(c,vec3(.13,.12,.11),.75);}
         diffuseColor=vec4(c,1.);`],
       ['#include <normal_fragment_maps>', 'normal=relief(-vViewPosition,normal,hoeh*(vMat==2?.045:vMat==7?.03:vMat==1||vMat==3?.0:.014));'],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor=vMat==2?.76:.92;'],

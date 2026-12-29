@@ -94,6 +94,11 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
     for (let i = b.i0, k = 0; i < b.i1; i += 3) { while (k < L.length - 1 && I[i] >= L[k].v1) k++; while (k && I[i] < L[k].v0) k--; L[k].dreiecke.push([I[i], I[i + 1], I[i + 2]]); }
     for (const f of L) {
       const s = Math.hypot(f.n[0], f.n[2]) || 1; f.nx = f.n[0] / s; f.nz = f.n[2] / s; f.steil = Math.abs(f.n[1]) < 38; f.dx = f.nz; f.dz = -f.nx;
+      if (f.steil) { // Die gespeicherte Richtung ist auf ganze Stufen gerundet: an langen Wänden zählen die Ecken
+        let a = f.v0, z = f.v0; for (let v = f.v0; v < f.v1; v++) { if (U[v * 2] < U[a * 2]) a = v; if (U[v * 2] > U[z * 2]) z = v; }
+        const l = (U[z * 2] - U[a * 2]) / 100, dx = (P[z * 4] - P[a * 4]) * M / l, dz = (P[z * 4 + 2] - P[a * 4 + 2]) * M / l, h = Math.hypot(dx, dz);
+        if (l > 2 && Math.abs(h - 1) < 0.02 && (dx * f.dx + dz * f.dz) / h > 0.995) { f.dx = dx / h; f.dz = dz / h; f.nx = -f.dz; f.nz = f.dx; }
+      }
       let t = f.v0; f.u0 = 1e9; f.u1 = -1e9; f.unten = 1e9; f.oben = -1e9;
       for (let v = f.v0; v < f.v1; v++) { const u = U[v * 2] / 100, h = U[v * 2 + 1] / 100; f.u0 = Math.min(f.u0, u); f.u1 = Math.max(f.u1, u); f.unten = Math.min(f.unten, h); if (h > f.oben) { f.oben = h; t = v; } }
       const u = U[t * 2] / 100; f.x0 = P[t * 4] * M - f.dx * u; f.z0 = P[t * 4 + 2] * M - f.dz * u; f.grund = P[t * 4 + 1] * M - f.oben;
