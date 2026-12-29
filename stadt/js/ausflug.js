@@ -6,6 +6,7 @@ import { url } from './welt.js';
 import { hoeheIn } from './gelaende.js';
 import { hofDinge, hofLinien } from './hof.js';
 import { gewerbeDinge, gewerbeLinien } from './gewerbe.js';
+import { rathausDinge, rathausLinien, stadtbrunnen } from './brunnen.js';
 
 const M = 0.02, RAD = Math.PI / 180;
 const zufall = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -137,7 +138,7 @@ const LINIEN = {
   steinwall(S, L, y, d) { let i = 0; const r = zufall(21); for (let k = 1; k < L.length; k++) { const [a, e] = [L[k - 1], L[k]], l = Math.hypot(e[0] - a[0], e[1] - a[1]); for (let s = 0; s < l; s += 0.62) for (const h of [0, 0.38]) { const x = a[0] + (e[0] - a[0]) * s / l + (r() - 0.5) * 0.2, z = a[1] + (e[1] - a[1]) * s / l + (r() - 0.5) * 0.2; new Bau(S, x, y(x, z) + h, z, r() * 360).stein(0, 0, 0.8, 0.5, 0.65, glatt(['#8f897d', '#7d766b', '#a19a8d'][i % 3]), i++); } } },
 };
 
-{ const k = { Bau, zufall, holz, glatt, putz: (h) => farbe(h, 'putz'), klinker: (h) => farbe(h, 'klinker'), pfannen: (h) => farbe(h, 'pfannen') }; Object.assign(DINGE, hofDinge(k), gewerbeDinge({ ...k, farbe })); Object.assign(LINIEN, hofLinien(k), gewerbeLinien(k)); }
+{ const k = { Bau, zufall, holz, glatt, putz: (h) => farbe(h, 'putz'), klinker: (h) => farbe(h, 'klinker'), pfannen: (h) => farbe(h, 'pfannen') }; Object.assign(DINGE, hofDinge(k), gewerbeDinge({ ...k, farbe }), rathausDinge(k)); Object.assign(LINIEN, hofLinien(k), gewerbeLinien(k), rathausLinien(k)); }
 
 export class Ausflug {
   constructor(welt, stoffe) {
@@ -150,7 +151,7 @@ export class Ausflug {
     const X = o.t.x, Z = o.t.z, drin = (x, z) => Math.abs(x - X) <= 500 && Math.abs(z - Z) <= 500, y = eigen(o), quer = (L) => L.some((p) => p[0] > X - 500) && L.some((p) => p[0] < X + 500) && L.some((p) => p[1] > Z - 500) && L.some((p) => p[1] < Z + 500);   // über Kachelgrenzen hinweg baut jede Kachel ihren Teil
     const S = new Netz();
     (D.dinge || []).forEach((d, i) => { if (!drin(d.x, d.z)) return; const x = d.x - X, z = d.z - Z; DINGE[d.art]?.(new Bau(S, x, d.y ?? (d.bei ? y(d.bei[0] - X, d.bei[1] - Z) : y(x, z)) + (d.hoch || 0), z, d.r || 0), d, i, y); });
-    for (const d of D.linien || []) if (drin(...d.linie[0])) LINIEN[d.art]?.(S, d.linie.map(([x, z]) => [x - X, z - Z]), y, d);
+    for (const d of D.linien || []) if (drin(...d.linie[0])) LINIEN[d.art]?.(S, d.linie.map(([x, z]) => [x - X, z - Z]), y, d.bei ? { ...d, y0: y(d.bei[0] - X, d.bei[1] - Z) + (d.hoch || 0) } : d);
     this.wege = (D.bohlen || []).map((w) => w.linie); for (const w of D.bohlen || []) this.bohlenweg(o, S, w, y, drin);
     if (S.P.length) { const m = new THREE.Mesh(S.form(), this.stoffe.haus); m.castShadow = m.receiveShadow = true; o.gruppe.add(m); }
     this.tafeln(o, (D.tafeln || []), drin, y);
@@ -158,6 +159,7 @@ export class Ausflug {
     (D.beete || []).forEach((b, i) => { if (quer(b.flaeche)) this.beet(o, b, i, y); });
     this.straeucher(o, (D.straeucher || []).filter(([x, z]) => drin(x, z)), y);
     for (const k of D.ringe || []) if (drin(k.x, k.z)) this.ringe(o, k, y);
+    if (D.stadtbrunnen && drin(D.stadtbrunnen.x, D.stadtbrunnen.z)) stadtbrunnen(o, D.stadtbrunnen, y(D.stadtbrunnen.x - X, D.stadtbrunnen.z - Z), url, () => this.welt.kacheln.get(o.t.k) === o).then(() => { this.welt.neu = true; });
     this.welt.neu = true;
   }
 

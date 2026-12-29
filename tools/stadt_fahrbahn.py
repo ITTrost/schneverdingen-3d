@@ -11,7 +11,8 @@ mancher Gitterpunkt trifft den Graben statt der Fahrbahn. Deshalb:
    haben alle Straßen dieselbe Höhe, die größere gibt sie vor. Brücken und Durchlässe werden überbrückt.
 3. Je Kachel entsteht das Feld 'fein': 401 x 401 Abweichungen vom 10-m-Gitter alle 2,5 m in 2-mm-Schritten. Auf der
    Fahrbahn gilt das Profil, daneben läuft die Abweichung als Böschung aus, vor Hauswänden früher.
-4. Straßen, Bäume und Laternen der Kachel werden auf die neue Höhe gesetzt.
+4. In den Flächen aus data/gelaende.json liegt der Boden 1:1 nach dem DGM1 statt doppelt überhöht (Treppen, Sockel).
+5. Straßen, Bäume und Laternen der Kachel werden auf die neue Höhe gesetzt.
 """
 import glob
 import gzip
@@ -28,8 +29,8 @@ from pyproj import Transformer
 from scipy import ndimage
 from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
-from shapely import clip_by_rect, prepare, unary_union
-from shapely.geometry import LineString, box
+from shapely import clip_by_rect, distance, points, prepare, unary_union
+from shapely.geometry import LineString, Polygon, box
 
 import dgm1
 
@@ -223,6 +224,30 @@ def schreibe_bin(k, meta, felder):
         h.write(gzip.compress(len(j).to_bytes(4, 'little') + j + blob, 9, mtime=0))
 
 
+def massstab(D, V, base, strasse):
+    """Flächen aus data/gelaende.json auf echte Höhen setzen, zum Rand und zur Fahrbahn hin auslaufend."""
+    for a in G['flaechen']:
+        f = Polygon(np.array(a['flaeche']) * [1, -1] + [CX, CY])
+        x0, y0, x1, y1 = f.buffer(a['rand']).bounds
+        i = np.flatnonzero((V[:, 0] > x0) & (V[:, 0] < x1) & (V[:, 1] > y0) & (V[:, 1] < y1))
+        if not len(i):
+            continue
+        h = G['dgm'](V[i])
+        for x, z, r, y in a.get('eben', []):
+            t = np.hypot(V[i, 0] - CX - x, V[i, 1] - CY + z)
+            h += (y - h) * weich((r + 1.5 - t) / 1.5)
+        for s in a.get('stufen', []):
+            l = LineString(np.array(s['linie']) * [1, -1] + [CX, CY])
+            t = distance(points(V[i]), l)
+            drin = np.array([l.parallel_offset(s['breite'] / 2, 'left').distance(p) < l.parallel_offset(s['breite'] / 2, 'right').distance(p) for p in points(V[i])]) if (t < s['breite']).any() else t < 0
+            unten = drin == s.get('links', False)
+            h = np.where(unten & (t < s['breite'] + 2.2), np.minimum(h, a['bezug'] - .1 - s['tief'] * np.clip(t / s['breite'], 0, 1)), h)
+        soll = (a['bezug'] - REF) * EX + h - a['bezug']
+        w = weich(1 - distance(points(V[i]), f) / a['rand']) * weich((strasse[i] - .3) / 3)
+        D[i] += (soll - base[i] - D[i]) * w
+    return D
+
+
 def kachel(job):
     work, k = job
     e, n = map(int, k.split('_'))
@@ -233,7 +258,7 @@ def kachel(job):
     V = np.c_[e * 1000 + x.ravel(), n * 1000 + 1000 - z.ravel()]
     base = dreieck(grob, x.ravel() / 10, z.ravel() / 10)
     m = np.flatnonzero((np.abs(P - [e * 1000 + 500, n * 1000 + 500]) < 530).all(1))
-    D = np.zeros(401 * 401)
+    D, strasse = np.zeros(401 * 401), np.full(len(V), 99.)
     if len(m):
         paare = cKDTree(V).sparse_distance_matrix(cKDTree(P[m]), 24, output_type='coo_matrix')
         v, q = paare.row, m[paare.col]
@@ -242,7 +267,7 @@ def kachel(job):
         ab = np.hypot(quer, np.maximum(0, np.abs(laengs) - DS / 2)) - HALB[rang[q]]          # Abstand vom Fahrbahnrand
         g = np.exp(-(np.maximum(0, ab + 1.5) / 2.2)**2 - (laengs / 3)**2) + 1e-30
         soll = np.bincount(v, g * ((H[q] + S[q] * np.clip(laengs, -6, 6) - REF) * EX), len(V)) / np.maximum(1e-300, np.bincount(v, g, len(V)))
-        rand = np.full(len(V), 99.)
+        rand = strasse
         np.minimum.at(rand, v, ab)
         delta = np.where(rand < 98, soll - base, 0)
         bruecke = np.bincount(v, g * G['b'][q], len(V)) / np.maximum(1e-300, np.bincount(v, g, len(V))) > .3
@@ -261,6 +286,7 @@ def kachel(job):
             frei = ndimage.distance_transform_edt(bild == 0)[::4, ::4] / 1.6
             a = np.where(rand < .7, a, a * weich((frei.ravel() - .3) / 3))
         D = np.where(a > 0, delta * a, 0)
+    D = massstab(D, V, base, strasse)
     D = np.round(D / FEIN).astype('<i2').reshape(401, 401)
     F.pop('fein', None)
     if D.any():
@@ -294,13 +320,13 @@ def main():
     F, x0, y0 = dgm1.raster(work, 2)
     quer = np.c_[-T[:, 1], T[:, 0]]
     d = np.median([ndimage.map_coordinates(F, [((P + quer * s)[:, 1] - y0) / 2 - .5, ((P + quer * s)[:, 0] - x0) / 2 - .5], order=1) for s in (-1.5, -.75, 0, .75, 1.5)], 0)
-    del F
     H = profil(P, zug, rang, br, d)
     print('%d km Straße in %d Zügen; gegen DGM1: Median %.3f m, 95 %% unter %.2f m, 99 %% unter %.2f m' % (len(P) * DS / 1000, zug.max() + 1, *np.percentile(abs(H - d)[~br], [50, 95, 99])))
     s = np.zeros(len(P))                                     # Steigung je Punkt, je Zug
     for a in np.split(np.arange(len(P)), np.flatnonzero(np.diff(zug)) + 1):
         s[a] = np.gradient(H[a], DS)
     np.savez_compressed(f'{work}/fahrbahn.npz', P=P, zug=zug, rang=rang, H=H, d=d)
+    G.update(flaechen=json.load(open(f'{ROOT}/data/gelaende.json'))['flaechen'], dgm=lambda p: ndimage.map_coordinates(F, [(p[:, 1] - y0) / 2 - .5, (p[:, 0] - x0) / 2 - .5], order=1))
     G.update(P=P, T=T, H=H, S=s, r=rang, b=gewicht(d, zug, br) == 0)
     with mp.get_context('fork').Pool(min(4, os.cpu_count())) as p:
         E = p.map(kachel, [(work, k) for k in ks], chunksize=4)
