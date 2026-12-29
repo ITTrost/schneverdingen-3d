@@ -137,6 +137,11 @@ export function stoffe(renderer) {
         ${maske ? 'if(texture2D(maske,vMapUv).r>.5)discard;' : ''}
         float dn=length(vViewPosition);
         ${maske ? '' : '// Wo keine Bäume mehr gezeichnet werden, zeigt der Boden wieder die Kronen aus dem Luftbild\n        diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(fernbild,vec2((vW.x+13700.)/26000.,(12000.-vW.z)/26000.)).rgb,smoothstep(fernAb*.62,fernAb*1.02,dn));'}
+        ${maske ? '' : `// Befestigte Höfe und Parkplätze: im Luftbild hell und voll verwischter Autos. Nah geglättet, mit feinem Belag.
+        {vec3 m=textureLod(map,vMapUv,3.6).rgb;float hi=max(m.r,max(m.g,m.b)),lo=min(m.r,min(m.g,m.b));
+          float bef=smoothstep(.34,.18,(hi-lo)/max(hi,.01))*smoothstep(.13,.24,dot(m,vec3(.3,.6,.1)))*(1.-smoothstep(500.,1300.,dn));
+          diffuseColor.rgb=mix(diffuseColor.rgb,m*(.93+.14*rs(vW.xz*.35)),bef*.86);}`}
+        {float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));if(l>.18)diffuseColor.rgb*=(.18+(l-.18)*.4)/l;}
         diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,1.12);
         if(dn<260.){float g=rs(vW.xz*5.)*.5+rs(vW.xz*21.)*.5;float gr=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*14.,0.,1.);
           diffuseColor.rgb*=1.+(g-.5)*(.3+.55*gr)*(1.-smoothstep(60.,260.,dn));}
