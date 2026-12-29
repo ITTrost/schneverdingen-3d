@@ -2,6 +2,7 @@
  "hinweis": "Flächen, in denen das Gelände der 3D-Szene nicht doppelt überhöht, sondern 1:1 nach dem DGM1 liegt, damit Treppen, Stufen und Sockel zu den echten Maßen passen. bezug = Höhe in m NHN, die ihre Lage in der Szene behält; rand = Übergang nach außen in Metern; eben = [x, z, Radius, Höhe] ersetzt Hügel, die als eigenes Modell entstehen; stufen = unter einer Stufenanlage (linie = Oberkante, von oben gesehen rechts daneben die Stufen) fällt der Boden gleichmäßig ab. Wird von tools/stadt_fahrbahn.py eingerechnet.",
  "flaechen": [
   {"name": "Rathaus und Stadtbrunnen", "bezug": 87.15, "rand": 5, "flaeche": [[-37, -122], [2, -119], [12, -111], [17, -104], [19, -95], [18.5, -86], [17, -76], [15, -64], [-5, -64.5], [-34, -68]], "eben": [[14.5, -94.4, 5.6, 87.12]],
-   "stufen": [{"linie": [[-1.2, -85.9], [5.9, -85.7], [11.6, -80.0]], "breite": 2.0, "tief": 0.95}]}
+   "stufen": [{"linie": [[-1.2, -85.9], [5.9, -85.7], [11.6, -80.0]], "breite": 2.0, "tief": 0.95}]},
+  {"name": "Platz an der Rathauspassage", "bezug": 88.25, "rand": 5, "flaeche": [[61, -132], [98, -130], [97, -90], [94, -84], [64, -84], [59, -100], [59, -116]]}
  ]
 }
