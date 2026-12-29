@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { baumFormen, kaesten } from './stoffe.js';
 import { Heide } from './heide.js';
 import { Hecken } from './hecken.js';
+import { Ausflug } from './ausflug.js';
 
 const M = 0.02;                                    // gespeicherte Einheit: 2 cm
 const F = 0.07, F2 = 0.035;
@@ -57,7 +58,7 @@ export class Welt {
     this.lichtkreis = k;
     this.sicht = { haus: true, baum: true };
     this.beiKachel = null;
-    this.heide = new Heide(this, stoffe); this.hecken = new Hecken(this, stoffe.hecke); stoffe.u.krautWeit.value = stufe.kraut; stoffe.u.fernAb.value = stufe.baumfern;
+    this.heide = new Heide(this, stoffe); this.hecken = new Hecken(this, stoffe.hecke); this.ausflug = new Ausflug(this, stoffe); stoffe.u.krautWeit.value = stufe.kraut; stoffe.u.fernAb.value = stufe.baumfern;
   }
 
   async start() {
@@ -109,7 +110,7 @@ export class Welt {
     for (const t of soll) { if (this.laden >= 4) break; this.lade(t); }
     for (const [k, o] of this.kacheln) if (o.gruppe && o.t.d > s.reichweite + 700) this.entlade(k);
     for (const o of this.kacheln.values()) if (o.gruppe) this.detail(o, p);
-    this.heide.aktualisiere(p);
+    this.heide.aktualisiere(p); this.ausflug.aktualisiere(p);
   }
 
   async lade(t) {
@@ -207,7 +208,7 @@ export class Welt {
         o.zellen.push({ m: new THREE.Vector3(mx, my, mz), sph: new THREE.Sphere(new THREE.Vector3(mx, my + 10, mz), 200), teile: l.filter((q) => q.length).map((q) => ({ nadel: q === l[1], P: wahl(q, BP), D: wahl(q, BD), C: wahl(q, BC), n: q.length })), stufe: -1, g: null });
       }
     }
-    o.heide = A('heide'); this.heide.kachel(o); this.hecken.kachel(o);
+    o.heide = A('heide'); this.heide.kachel(o); this.hecken.kachel(o); this.ausflug.baeume(o); this.ausflug.kachel(o);
     this.scene.add(G);
     this.beiKachel?.(o);
     this.maskiere(t, 255);

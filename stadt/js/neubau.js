@@ -44,7 +44,7 @@ export function plaetze(liste, o, welt, stoff) {
       if (bleibt.length < q.n) { for (const k of ['P', 'D', 'C']) { const r = new q[k].constructor(bleibt.length * 4); bleibt.forEach((i, j) => r.set(q[k].subarray(i * 4, i * 4 + 4), j * 4)); q[k] = r; } q.n = bleibt.length; }
     }
     if (art === 'frei') continue;
-    const typ = art === 'grau' ? 2 : 11;
+    const typ = art === 'grau' ? 2 : art === 'sand' ? 3 : 11;
     const X = V.map((p) => p[0]), Z = V.map((p) => p[1]), [x0, x1, z0, z1] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)];
     const u0 = Math.max(x0, o.t.x - 500), u1 = Math.min(x1, o.t.x + 500), w0 = Math.max(z0, o.t.z - 500), w1 = Math.min(z1, o.t.z + 500); if (u0 >= u1 || w0 >= w1) continue;
     // 'fahrbahn': Asphalt in der Fläche wird graues Pflaster (Eintrag ans Ende der Liste, damit andere Flächen die Fahrbahn noch erkennen)

@@ -2,6 +2,7 @@
 // Die Kacheldaten sind ganzzahlig gepackt; die Shader rechnen sie in Meter um.
 import * as THREE from 'three';
 import { buschBild } from './heide.js';
+import { grasBild } from './ausflug.js';
 
 let saat = 7;
 const zufall = () => (saat = (saat * 16807) % 2147483647) / 2147483647;
@@ -238,6 +239,7 @@ export function stoffe(renderer) {
   const stein = instanz(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
 
   const kraut = instanz(new THREE.MeshStandardMaterial({ map: buschBild(), alphaTest: 0.35, vertexColors: true, roughness: 1, side: THREE.DoubleSide }), { kraut: true });
+  const gras = instanz(new THREE.MeshStandardMaterial({ map: grasBild(), alphaTest: 0.35, vertexColors: true, roughness: 1, side: THREE.DoubleSide }), { kraut: true });
 
   const bauTiefe = instanz(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), { tiefe: true });
 
@@ -277,7 +279,7 @@ export function stoffe(renderer) {
   // Normalen für die Umgebungsverdeckung
   const nBasis = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
   nBasis.blending = THREE.NoBlending;
-  return { u, kopf, kreis, schilder, nachtLicht, bauTiefe, kraut, haus, boden, ferne, weg, rahmen, glas, stein, laub, laubTiefe, kugel, kugelTiefe, hecke, nBasis };
+  return { u, kopf, kreis, schilder, nachtLicht, bauTiefe, kraut, gras, haus, boden, ferne, weg, rahmen, glas, stein, laub, laubTiefe, kugel, kugelTiefe, hecke, nBasis };
 }
 
 // ------------------------------------------------------------------ Grundformen

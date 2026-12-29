@@ -8,14 +8,14 @@
   {
     "title": "Heimathaus De Theeshof",
     "kicker": "Ortsgeschichte",
-    "text": "Der Theeshof in Hansahlen ist das Heimathaus der Stadt. Die Hofanlage zeigt, wie in der Heide früher gebaut und gewirtschaftet wurde.",
+    "text": "Der Theeshof in Hansahlen ist das Heimathaus der Stadt. Rund um das reetgedeckte Haupthaus stehen Schafstall, Treppenspeicher, Backhaus und Wagenremise. Sie zeigen, wie in der Heide früher gebaut und gewirtschaftet wurde.",
     "center": [9.7862425, 53.1300206], "zoom": 17.6, "pitch": 60, "bearing": 20
   },
   {
     "title": "Heidegarten",
     "kicker": "Am Höpen",
-    "text": "Im Heidegarten an der Overbeckstraße wachsen zahlreiche Heidesorten, die zu unterschiedlichen Zeiten im Jahr blühen. Er liegt am Rand der Heidefläche Höpen.",
-    "center": [9.7965398, 53.1291947], "zoom": 17.2, "pitch": 64, "bearing": 45
+    "text": "Im Heidegarten an der Overbeckstraße wachsen rund 200 Heidesorten, die zu unterschiedlichen Zeiten im Jahr blühen. In der Mitte liegt eine große Uhr aus Heidepflanzen, mit römischen Ziffern in Weiß.",
+    "center": [9.7968952, 53.1297415], "zoom": 18.5, "pitch": 54, "bearing": -16
   },
   {
     "title": "Höpen",
@@ -39,7 +39,7 @@
     "title": "Pietzmoor",
     "kicker": "Hochmoor",
     "text": "Das Pietzmoor südlich der Stadt ist ein Hochmoor im Naturschutzgebiet Lüneburger Heide. Bohlenwege führen durch Wollgras, Torfmoos und kleine Moorseen.",
-    "center": [9.8070738, 53.0913481], "zoom": 14.7, "pitch": 52, "bearing": -10
+    "center": [9.8192576, 53.0945306], "zoom": 18.3, "pitch": 66, "bearing": -15
   },
   {
     "title": "Eine-Welt-Kirche",
