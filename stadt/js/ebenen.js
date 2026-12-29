@@ -66,7 +66,7 @@ export class Ebenen {
     return [
       { id: 'namen', name: 'Beschriftung', desc: 'Straßen, Orte, Geschäfte', swatch: 'linear-gradient(#fff 45%,#1f2421 45% 55%,#fff 55%)', an: true, tu: (an) => { this.namen.an = an; } },
       { id: 'haus', name: 'Gebäude', desc: 'Amtliches 3D-Modell', swatch: 'linear-gradient(135deg,#9a3f2b 50%,#efe9dc 50%)', an: true, tu: (an) => { w.sicht.haus = an; } },
-      { id: 'baum', name: 'Bäume', desc: 'Standorte gemessen', swatch: '#4f7a35', an: true, tu: (an) => { w.sicht.baum = an; } },
+      { id: 'baum', name: 'Bäume & Hecken', desc: 'Aus Messdaten und Luftbild', swatch: '#4f7a35', an: true, tu: (an) => { w.sicht.baum = an; } },
       { id: 'grenze', name: 'Gemeindegrenze', desc: 'Ganzes Stadtgebiet', swatch: '#8d3f8a', an: true, tu: (an) => this.linien('grenze', () => [this.band(L.grenze, '#a03d9c', 3.5, 0.7)], an) },
       { id: 'heide', name: 'Heideflächen', desc: 'Lila hervorheben', swatch: '#b04fb0', tu: (an) => this.flaeche(0, an) },
       { id: 'wald', name: 'Wald', desc: 'Grün hervorheben', swatch: '#2f8a4c', tu: (an) => this.flaeche(1, an) },

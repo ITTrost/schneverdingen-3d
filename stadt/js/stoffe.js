@@ -256,10 +256,23 @@ export function stoffe(renderer) {
   const laubTiefe = instanz(mitBlatt(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide })), { baum: 1, tiefe: true });
   const kugel = [2, 3].map((b) => instanz(new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true, envMapIntensity: 1.9 }), { baum: b }));
   const kugelTiefe = instanz(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), { baum: 2, tiefe: true });
+  // --- Hecken: dichtes kleines Laub als Rauschen in Farbe und Relief
+  const hecke = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 1.6 });
+  hecke.onBeforeCompile = (s) => {
+    mitEbenen(s);
+    s.vertexShader = ersetze(s.vertexShader, [['#include <common>', '#include <common>\nvarying vec3 vW;'], ['#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;']]);
+    s.fragmentShader = ersetze(s.fragmentShader, [
+      ['#include <common>', `#include <common>\nvarying vec3 vW;${EBENEN}${RAUSCH}\nfloat blaetter(vec3 p){return rs(p.xz*13.+p.y*5.)*.45+rs(p.xy*17.+p.z*7.)*.3+rs(p.zy*17.+p.x*7.)*.25;}`],
+      ['#include <color_fragment>', `#include <color_fragment>
+        float hn=smoothstep(70.,12.,distance(vW,cameraPosition)),bl=blaetter(vW);
+        diffuseColor.rgb*=mix(.92,.3+1.35*bl,.35+.65*hn)*(.8+.4*rs(vW.xz*.6));diffuseColor.rgb=ebene(diffuseColor.rgb,vW.xz);`],
+      ['#include <normal_fragment_maps>', 'vec3 bn=vec3(blaetter(vW+vec3(.05,0,0)),blaetter(vW+vec3(0,.05,0)),blaetter(vW+vec3(0,0,.05)))-bl;normal=normalize(normal-(viewMatrix*vec4(bn,0.)).xyz*2.2*hn);'],
+    ]);
+  };
   // Normalen für die Umgebungsverdeckung
   const nBasis = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
   nBasis.blending = THREE.NoBlending;
-  return { u, kopf, kreis, schilder, nachtLicht, bauTiefe, kraut, haus, boden, ferne, weg, rahmen, glas, stein, laub, laubTiefe, kugel, kugelTiefe, nBasis };
+  return { u, kopf, kreis, schilder, nachtLicht, bauTiefe, kraut, haus, boden, ferne, weg, rahmen, glas, stein, laub, laubTiefe, kugel, kugelTiefe, hecke, nBasis };
 }
 
 // ------------------------------------------------------------------ Grundformen

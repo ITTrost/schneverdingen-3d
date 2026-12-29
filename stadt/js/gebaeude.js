@@ -189,7 +189,9 @@ export function initGebaeude({ welt, stoffe, kamera, leinwand, url, scene, neuZe
       const f = wandBei(w); if (!f) continue;
       if (w.wand) male(f, w.wand.farbe, STOFF[w.wand.material]);
       for (const t of w.flaechen || []) stueck.push([f, t]);
-      if (!w.fenster && !w.laden && !w.tueren) continue; einzeln.add(f);
+      if (!w.fenster && !w.laden && !w.tueren) continue;
+      // Giebel und Wand darunter sind im Katastermodell oft zwei Flächen übereinander: beide gelten als gestaltet
+      const mitte = (x) => (x.u0 + x.u1) / 2; for (const x of waende) if (x === f || x.nx * f.nx + x.nz * f.nz > 0.99 && Math.hypot(x.x0 + x.dx * mitte(x) - f.x0 - f.dx * mitte(f), x.z0 + x.dz * mitte(x) - f.z0 - f.dz * mitte(f)) < 0.4) einzeln.add(x);
       for (const n of ['fen', 'tuer', 'laden']) for (const i of mein[n] || []) { const t = o.teile[n]; if (gehoert([f], t.P[i * 4] * M, t.P[i * 4 + 2] * M)) weg(n, i); }
       if ((mein.laden || []).length) markiseWeg();
       for (const [L, form, wirft] of [[w.fenster, welt.fenster], [w.tueren, welt.tuer], [w.laden, welt.front, true]]) { const liste = (L || []).flatMap((x) => x.u.map((u) => an(f, f.u0 + u, x.y ?? 0.1, x.b, x.h, x.farbe ? rgb(x.farbe) : rahmen))); neu(o.nah, form, liste, stoffe.rahmen, wirft); if (form !== welt.tuer) neu(o.glas, welt.scheibe, liste, stoffe.glas); }
