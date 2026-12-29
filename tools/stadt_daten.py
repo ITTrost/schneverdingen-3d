@@ -8,6 +8,7 @@ Schritte (ohne Angabe alle): gebaeude, hoehe, wege, kacheln, uebersicht
 Im Arbeitsordner liegen die Rohdaten je 1-km-Kachel (E_N in UTM32, km):
     gml/E_N.gml   LoD2-Gebäude (LGLN)
     dop/E_N.jpg   Luftbild DOP20, 2048 px (LGLN, WMS), dazu ov_ij.jpg für die Übersicht
+    dgm1/E_N.tif  Geländemodell DGM1 (LGLN), lädt tools/dgm1.py
     dom/E_N.png   Oberflächenmodell DOM1 in Graustufen, 1000 px (LGLN, WMS)
     vt/x_y.pbf    Vektorkacheln Zoom 14 (OpenFreeMap / OpenStreetMap)
     tiles.json    {"area": alle Kacheln der Gemeinde, "b": Kacheln mit Gebäuden}
@@ -38,6 +39,8 @@ from scipy import ndimage
 from shapely import GEOSException, STRtree, clip_by_rect, contains_xy, make_valid, prepare
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
+
+import dgm1
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'data', 'stadt')
@@ -88,39 +91,15 @@ def lies_gml(job):
 
 # ---------------------------------------------------------------- Höhenraster
 def baue_hoehe(work, kb):
-    """Geländekacheln der Karte (DGM1), an den Bodenhöhen der Gebäude auf cm nachgezogen."""
-    z = 13
-    fs = glob.glob(os.path.join(ROOT, 'data', 'dem', str(z), '*', '*.png'))
-    ij = [(int(f.split(os.sep)[-2]), int(os.path.basename(f)[:-4])) for f in fs]
-    x0, y0 = min(a for a, _ in ij), min(b for _, b in ij)
-    x1, y1 = max(a for a, _ in ij), max(b for _, b in ij)
-    S = Image.open(fs[0]).size[0]
-    M = np.full(((y1 - y0 + 1) * S, (x1 - x0 + 1) * S), np.nan, np.float32)
-    for f, (i, j) in zip(fs, ij):
-        a = np.array(Image.open(f).convert('RGB')).astype(np.float32)
-        M[(j - y0) * S:(j - y0 + 1) * S, (i - x0) * S:(i - x0 + 1) * S] = -10000 + (a[..., 0] * 65536 + a[..., 1] * 256 + a[..., 2]) * .1
+    """Bodenhöhen am 10-m-Gitter aus dem DGM1 (tools/dgm1.py lädt es), dazu die Prüfung an den Gebäuden."""
+    F, x0, y0 = dgm1.raster(work, 2)
+    F = ndimage.gaussian_filter(F, 1.6)                      # gut 3 m, damit ein einzelner Graben keinen Zacken gibt
     E, N = np.meshgrid(GX0 + np.arange(GN) * 10., GY0 + np.arange(GN) * 10.)
-    lo, la = Transformer.from_crs(25832, 4326, always_xy=True).transform(E, N)
-    px = ((lo + 180) / 360 * 2**z - x0) * S - .5
-    py = ((1 - np.arcsinh(np.tan(np.radians(la))) / math.pi) / 2 * 2**z - y0) * S - .5
-    H = ndimage.map_coordinates(np.nan_to_num(M, nan=np.nanmedian(M)), [py, px], order=1, mode='nearest')
+    H = ndimage.map_coordinates(F, [(N - y0) / 2 - .5, (E - x0) / 2 - .5], order=1, mode='nearest')
     P = np.array([[b['c'][0], b['c'][1], b['z0']] for k in kb for b in pickle.load(open(f'{work}/pkl/{k}.pkl', 'rb'))
                   if np.ptp(np.vstack(b['parts'][0][1])[:, 0]) < 200])
-    u, v = (P[:, 0] - GX0) / 10, (P[:, 1] - GY0) / 10
-    d = P[:, 2] - ndimage.map_coordinates(H, [v, u], order=1)
-    print('Gelände gegen Bodenhöhen: Median %.2f m, 90 %% unter %.2f m' % (np.median(d), np.percentile(abs(d), 90)))
-    ok = abs(d - np.median(d)) < 4
-    corr = np.zeros_like(H)
-    for s, w in ((25, 1e-4), (8, .02), (2.2, 1)):            # grob nach fein
-        acc, wei = np.zeros_like(H), np.zeros_like(H)
-        np.add.at(acc, (np.round(v[ok]).astype(int), np.round(u[ok]).astype(int)), d[ok])
-        np.add.at(wei, (np.round(v[ok]).astype(int), np.round(u[ok]).astype(int)), 1)
-        a, b = ndimage.gaussian_filter(acc, s), ndimage.gaussian_filter(wei, s)
-        t = np.clip(b * (2 * math.pi * s * s) / .8, 0, 1)
-        corr = corr * (1 - t) + np.where(b > 1e-9, a / np.maximum(b, 1e-9), 0) * t
-    H = H + corr
-    r = P[ok, 2] - ndimage.map_coordinates(H, [v[ok], u[ok]], order=1)
-    print('nach Korrektur: 90 %% unter %.2f m' % np.percentile(abs(r), 90))
+    d = P[:, 2] - ndimage.map_coordinates(H, [(P[:, 1] - GY0) / 10, (P[:, 0] - GX0) / 10], order=1)
+    print('Bodenhöhen der Gebäude gegen Gelände: Median %.2f m, 90 %% unter %.2f m' % (np.median(d), np.percentile(abs(d), 90)))
     np.save(f'{work}/hoehe.npy', H.astype(np.float32))
 
 
