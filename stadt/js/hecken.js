@@ -1,5 +1,6 @@
 // Hecken an Gartengrenzen: Lage, Länge und Farbton aus dem Luftbild erkannt (tools/stadt_hecken.py), Höhe grob geschätzt.
 import * as THREE from 'three';
+import { imVieleck } from './neubau.js';
 import { url } from './welt.js';
 
 const zufall = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -15,10 +16,13 @@ export class Hecken {
 
   /** Beim Laden einer Kachel: alle Hecken darin als ein Netz. */
   async kachel(o) {
-    const D = (await this.daten)[o.t.k]; if (!D || this.welt.kacheln.get(o.t.k) !== o) return;
+    const A = await this.welt.ausflug.daten, eigene = (A?.hecken || []).filter(([x, z]) => Math.abs(x - o.t.x) < 500 && Math.abs(z - o.t.z) < 500);   // Hecken nachgebauter Höfe: [x0, z0, x1, z1, Höhe, r, g, b]
+    const D = [...((await this.daten)[o.t.k] || []), ...eigene.flatMap((h) => h.map((v, i) => (i < 5 ? v * 10 : v)))], nEigen = D.length - eigene.length * 8; if (!D.length || this.welt.kacheln.get(o.t.k) !== o) return;
+    const frei = A?.heckenfrei || [];   // nachgebaute Höfe, in denen die erkannten Hecken nicht stimmen
     const P = [], NN = [], C = [], I = [], f = new THREE.Color(), lage = [];
     for (let i = 0; i < D.length; i += 8) {
       const x0 = D[i] / 10, z0 = D[i + 1] / 10, x1 = D[i + 2] / 10, z1 = D[i + 3] / 10, h = D[i + 4] / 10, l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(3, Math.ceil(l / 0.9)), r = zufall(1 + Math.abs(D[i] * 31 + D[i + 1]) % 99991);
+      if (i < nEigen && frei.some((V) => imVieleck(V, (x0 + x1) / 2, (z0 + z1) / 2))) continue;
       const ux = (x1 - x0) / l, uz = (z1 - z0) / l, b = 0.85 + h * 0.12, o0 = P.length / 3; lage.push([x0, z0, x1, z1, h, o0, n]);
       f.setRGB(D[i + 5] / 255, D[i + 6] / 255, D[i + 7] / 255, THREE.SRGBColorSpace);
       const hell = 0.075 + 0.35 * Math.min(0.16, f.g), rot = f.r > f.g * 1.2;      // Buchen und Berberitzen bleiben rötlich

@@ -1,9 +1,10 @@
 // Häuser, deren Form im amtlichen Modell zu grob ist, aus Bauteilen neu aufbauen (data/landmarks.json, Feld 'neubau').
 // 'zug'   = Flügel mit Dach entlang einer Linie (auch um die Ecke), 'block' = Baukörper mit Flachdach über einem Vieleck.
 // Linien laufen von außen gesehen von links nach rechts. Seiten: v vorn, h hinten, l und r die Enden; beim Block 0, 1, 2 …
+// 'netz'  = freie Flächen [[x, z, Höhe], …] für Dächer, die weder Flügel noch Flachdach sind; die unterste Kante zuerst.
 import * as THREE from 'three';
 
-const M = { klinker: 0, putz: 1, pfannen: 2, glatt: 3, holz: 4, feldstein: 5, fachwerk: 6, reet: 7 };
+const M = { klinker: 0, putz: 1, pfannen: 2, glatt: 3, holz: 4, feldstein: 5, fachwerk: 6, reet: 7, trapez: 9, falz: 10, solar: 11, paneel: 12, lamelle: 13 };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), rgb255 = (h) => rgb(h).map((x) => x * 255);
 export const farbe = (h, m) => [...rgb(h), M[m] / 255];
 
@@ -33,7 +34,7 @@ export function imVieleck(L, x, z, rand = 0) {
   return innen || d < rand;
 }
 /** Grundrisse aller Bauteile als Vielecke. */
-export const grundrisse = (teile) => teile.map((t) => t.block || [...t.zug, ...versetzt(t.zug, t.tiefe).reverse()]);
+export const grundrisse = (teile) => teile.filter((t) => !t.netz).map((t) => t.block || [...t.zug, ...versetzt(t.zug, t.tiefe).reverse()]);
 
 /** Pflasterflächen (data/landmarks.json, Feld 'plaetze'): Rasen zwischen Häusern und Gehweg durch Klinkerpflaster ersetzen. */
 export function plaetze(liste, o, welt, stoff) {
@@ -129,7 +130,7 @@ export function neubau(e, y0, { X, Z, dazu, neu, an, o, stoffe, welt }) {
   // Teile ohne eigene Farbe nehmen die des Hauses, so wirkt auch der Bearbeitungsmodus
   let yb = y0;                                                      // Boden des Teils: 'grund', das Gelände an den Punkten 'boden' oder der des Hauses
   const teile = e.neubau.map((t) => ({ ...t, wand: { material: 'putz', farbe: '#e5e2da', ...e.wand, ...t.wand }, dach: { ...t.dach, farbe: t.dach?.farbe || e.dach?.farbe } }));
-  const S = new Netz(), alle = [], fen = [], lad = [];
+  const S = new Netz(), alle = [], fen = [], schl = [], lad = [];
   const wand = (seite, a, b, umriss, teil) => { // umriss = [[u, y], …] gegen den Uhrzeigersinn, unten beginnend
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, w = { ...teil.wand, ...(teil.seiten || {})[seite] }, von = teil.von || 0;
     const e = ([u, y]) => [a[0] + dx * u, yb + y, a[1] + dz * u], unten = von ? von : -2, oben = Math.max(...umriss.map((p) => p[1]));
@@ -140,7 +141,7 @@ export function neubau(e, y0, { X, Z, dazu, neu, an, o, stoffe, welt }) {
     for (const [liste, ziel, vor] of [[teil.fenster, fen, 'Fenster'], [teil.laden, lad, 'Läden']]) for (const x of liste || []) {
       if (x.seite !== undefined && ![].concat(x.seite).some((s) => String(s) === String(seite))) continue;
       const rand = x.rand ?? 0.5, br = l - 2 * rand, n = x.u ? x.u.length : x.anzahl || Math.floor((br + 0.05) / x.abstand) || (br > x.b ? 1 : 0), g = x.voll ? br / n - 0.12 : x.b;
-      for (const y of [].concat(x.y ?? 0.12)) for (let i = 0; i < n; i++) { const u = x.u ? x.u[i] : rand + br * (i + 0.5) / n; if (!x.voll && ![-1, 1].every((s) => [0, 1].every((t) => drin(u + s * (g / 2 + 0.1), y + t * x.h)))) continue; ziel.push(an(f, u, y, Math.min(g, 6.3), x.h, rgb255(x.farbe || '#f1f0ec'))); }
+      for (const y of [].concat(x.y ?? 0.12)) for (let i = 0; i < n; i++) { const u = x.u ? x.u[i] : rand + br * (i + 0.5) / n; if (!x.voll && ![-1, 1].every((s) => [0, 1].every((t) => drin(u + s * (g / 2 + 0.1), y + t * x.h)))) continue; (x.schlicht ? schl : ziel).push(an(f, u, y, Math.min(g, 6.3), x.h, rgb255(x.farbe || '#f1f0ec'))); }
     }
     return f;
   };
@@ -149,6 +150,14 @@ export function neubau(e, y0, { X, Z, dazu, neu, an, o, stoffe, welt }) {
     yb = t.grund ?? (t.boden ? t.boden.reduce((s, p) => s + welt.hoehe(...p), 0) / t.boden.length - o.gruppe.position.y : y0);
     const dm = t.dach?.material || (t.first ? 'pfannen' : 'glatt'), dc = farbe(t.dach?.farbe || '#6a6a68', dm), rc = farbe(t.dach?.rand || '#e8e6e0', 'glatt'), rh = t.dach?.randHoehe || 0.22, von = t.von || 0;
     let linien = {};
+    if (t.netz) { // Muster läuft waagerecht entlang der ersten Kante und die Schräge hinauf
+      for (const { p, farbe: f, material, dreh } of t.netz) {
+        const Q = p.map(([x, z, h]) => new THREE.Vector3(x - X, hoehe(h), z - Z)), n = new THREE.Vector3(); Q.forEach((q, i) => { const r = Q[(i + 1) % Q.length]; n.x += (q.y - r.y) * (q.z + r.z); n.y += (q.z - r.z) * (q.x + r.x); n.z += (q.x - r.x) * (q.y + r.y); }); n.normalize();
+        const e = Math.abs(n.y) > 0.999 ? Q[1].clone().sub(Q[0]).normalize() : new THREE.Vector3(n.z, 0, -n.x).normalize(), v = n.clone().cross(e), uv = Q.map((q) => { const d = q.clone().sub(Q[0]), w = [d.dot(e), d.dot(v)]; return dreh ? w.reverse() : w; });
+        S.flaeche(Q.map((q) => q.toArray()), uv, farbe(f, material || 'glatt'));
+      }
+      continue;
+    }
     if (t.block) {
       let L = t.block.map(([x, z]) => [x - X, z - Z]); const F = L.reduce((s, p, i) => { const q = L[(i + 1) % L.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0); if (F > 0) L = L.reverse();
       L.forEach((p, i) => { const q = L[(i + 1) % L.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); wand(i, p, q, [[0, von], [l, von], [l, t.hoehe], [0, t.hoehe]], t); linien[i] = [p, q]; });
@@ -182,6 +191,7 @@ export function neubau(e, y0, { X, Z, dazu, neu, an, o, stoffe, welt }) {
   // Normalen: Material ist beidseitig, deshalb genügt die Reihenfolge der Ecken
   dazu(new THREE.Mesh(S.form(), stoffe.haus));
   neu(o.nah, welt.fenster, fen, stoffe.rahmen); neu(o.glas, welt.scheibe, fen, stoffe.glas);
+  neu(o.nah, welt.fensterSchlicht, schl, stoffe.rahmen); neu(o.glas, welt.scheibe, schl, stoffe.glas);
   neu(o.nah, welt.front, lad, stoffe.rahmen, true); neu(o.glas, welt.scheibe, lad, stoffe.glas);
   return alle;
 }

@@ -112,7 +112,17 @@ export function stoffe(renderer) {
       ['#include <uv_vertex>', '#include <uv_vertex>\nvM=uv0*.01;vMat=int(color.a*255.+.5);'],
     ]);
     s.fragmentShader = ersetze(s.fragmentShader, [
-      ['#include <common>', `#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray stoff;varying vec2 vM;flat varying int vMat;float hoeh;${RELIEF}`],
+      ['#include <common>', `#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray stoff;varying vec2 vM;flat varying int vMat;float hoeh;${RELIEF}
+        // Fuge der Breite b im Abstand p; in der Ferne verläuft sie, statt zu flimmern
+        float fuge(float x,float p,float b){float q=x/p,w=fwidth(q),h=b/p*.5;return (1.-smoothstep(h,h+w,abs(fract(q+.5)-.5)))*mix(1.,h*2.,smoothstep(.15,.6,w));}
+        float wurf(float n){return fract(sin(n*12.9898)*43758.5453);}
+        // Bleche, Fassadenplatten, Solarmodule und Lamellen
+        vec3 blech(vec3 c){
+          if(vMat==9){float q=vM.x/.25,w=fwidth(q),r=abs(fract(q)-.5)*2.;return c*mix(.74+.34*smoothstep(.3,.55,r),.95,smoothstep(.2,.7,w));}
+          if(vMat==10)return c*(.97+.06*wurf(floor(vM.x/.52+.5)))*(1.-.42*fuge(vM.x,.52,.03));
+          if(vMat==11){float z=max(fuge(vM.x,.1667,.007),fuge(vM.y,.165,.007));return mix(mix(c,c*1.7+.01,z*.55),vec3(.32,.34,.36),max(fuge(vM.x,1.,.035),fuge(vM.y,1.65,.035)));}
+          if(vMat==12){float r=floor(vM.y/.34);return c*(.95+.1*wurf(r*3.1+floor((vM.x+wurf(r)*2.6)/2.6)))*(1.-.5*max(fuge(vM.y,.34,.014),fuge(vM.x+wurf(r)*2.6,2.6,.014)));}
+          return c*(1.-.45*fuge(vM.y,.085,.035));}`],
       ['#include <color_fragment>', `
         float mass=vMat==0?1.:vMat==1?.7:vMat==2?.42:vMat==3?.5:vMat==4||vMat==8?1.:vMat==5||vMat==7?.5:.33;
         vec4 tx=texture(stoff,vec3(vM*mass,float(vMat==8?4:vMat)));hoeh=tx.a;
@@ -121,9 +131,10 @@ export function stoffe(renderer) {
         if(hell>0.){vec3 mitte=textureLod(stoff,vec3(vM,0.),9.).rgb;float tg=dot(tx.rgb,vec3(.3,.6,.1)),mg=dot(mitte,vec3(.3,.6,.1));tx.rgb=mix(tx.rgb,vec3(mix(mg,tg,.35))*1.06,hell);}
         vec3 c=pow(vColor.rgb,vec3(2.2))*pow(tx.rgb,vec3(2.2));
         if(vMat!=2&&vMat!=3&&vMat<7){c*=mix(.8,1.,smoothstep(0.,2.,vM.y));c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,vMat==0||vMat==6?mix(.64,.95,hell):.85)*1.12;if(vM.y<.42)c=mix(c,vec3(.13,.12,.11),.75);}
+        if(vMat>8){c=blech(pow(vColor.rgb,vec3(2.2)));hoeh=0.;}
         diffuseColor=vec4(c,1.);`],
       ['#include <normal_fragment_maps>', 'normal=relief(-vViewPosition,normal,hoeh*(vMat==2?.045:vMat==7?.03:vMat==1||vMat==3?.0:.014));'],
-      ['#include <roughnessmap_fragment>', 'float roughnessFactor=vMat==2?.76:.92;'],
+      ['#include <roughnessmap_fragment>', 'float roughnessFactor=vMat==2?.76:vMat==11?.3:vMat>8?.6:.92;'],
     ]);
   };
 

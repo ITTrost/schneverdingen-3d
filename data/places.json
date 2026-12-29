@@ -19,5 +19,6 @@
   { "name": "Lavendellabyrinth Camp Reinsehlen", "kind": "Garten", "lon": 9.8175685, "lat": 53.1456386, "zoom": 18, "aliases": [] },
   { "name": "Heide-Kiosk am Höpen", "kind": "Essen & Trinken", "lon": 9.806071, "lat": 53.1360713, "zoom": 18, "aliases": [] },
   { "name": "Schafstall Osterheide", "kind": "Heide", "lon": 9.8382018, "lat": 53.1164591, "zoom": 18, "aliases": [] },
-  { "name": "Bienenzaun am Höpen", "kind": "Heide", "lon": 9.8012883, "lat": 53.1361125, "zoom": 18, "aliases": [] }
+  { "name": "Bienenzaun am Höpen", "kind": "Heide", "lon": 9.8012883, "lat": 53.1361125, "zoom": 18, "aliases": [] },
+  { "name": "Dorow GmbH", "kind": "Firma", "lon": 9.8048, "lat": 53.1231, "zoom": 18, "aliases": ["Dorow Heizung Lüftung Sanitär", "Heizung", "Sanitär", "Klempner", "Hoornsfeld 4", "celseo"] }
 ]

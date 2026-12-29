@@ -70,6 +70,7 @@ export class Welt {
     this.neu = false;                              // es kam etwas dazu: neu zeichnen, Schatten erneuern
     this.formen = baumFormen();
     this.fenster = kaesten([[1, F, .09, 0, F / 2, .02], [1, F, .09, 0, 1 - F / 2, .02], [F, 1, .09, -.5 + F / 2, .5, .02], [F, 1, .09, .5 - F / 2, .5, .02], [.05, 1, .07, 0, .5, .02], [1, .04, .07, 0, .7, .02], [1.16, .06, .2, 0, -.03, .06, [.7, .68, .64]]]);
+    this.fensterSchlicht = kaesten([[1, F, .09, 0, F / 2, .02], [1, F, .09, 0, 1 - F / 2, .02], [F, 1, .09, -.5 + F / 2, .5, .02], [F, 1, .09, .5 - F / 2, .5, .02]]);   // eine Scheibe, keine Sprossen
     this.tuer = kaesten([[1, 1, .08, 0, .5, .03], [1.35, .05, .7, 0, -.02, .35, [.6, .6, .6]], [1.5, .03, .8, 0, 1.13, .4, [.5, .5, .5]]]);
     this.front = kaesten([[1, F2, .12, 0, F2 / 2, .03], [1, F2 * 1.6, .12, 0, 1 - F2, .03], [F2, 1, .12, -.5 + F2 / 2, .5, .03], [F2, 1, .12, .5 - F2 / 2, .5, .03], [.018, 1, .08, 0, .5, .03], [1.12, .17, .2, 0, 1.1, .06]]);
     this.scheibe = new THREE.PlaneGeometry(1, 1); this.scheibe.translate(0, .5, .025);
