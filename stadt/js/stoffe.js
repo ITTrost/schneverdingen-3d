@@ -186,6 +186,7 @@ export function stoffe(renderer) {
         else if(vT==5){c=vec3(.36,.24,.185);vec2 q=fract(p*vec2(4.,8.)+vec2(floor(p.y*8.)*.5,0.));c*=mix(1.,.74+.3*step(.07,q.x)*step(.1,q.y),nah);}
         else if(vT==11){c=vec3(.27,.122,.09);vec2 q=fract(p*vec2(4.,8.)+vec2(floor(p.y*8.)*.5,0.));c*=mix(1.,.72+.32*step(.07,q.x)*step(.1,q.y),nah);}
         else if(vT==12){c=vec3(.41,.395,.365)*(.8+.36*rs(p*.09))*(.93+.12*rs(p*1.7));vec2 q=abs(fract(p/6.)-.5);c*=mix(1.,1.-.3*step(.494,max(q.x,q.y)),nah);}else if(vT==13)c=vec3(.205,.204,.202)*(.78+.42*rs(p*.07));else if(vT==14)c=vec3(.40,.275,.245)*(.84+.26*rs(p*.35))*(.9+.2*rs(p*4.));
+        else if(vT==15){vec2 e=vec2(.846,.533),q=vec2(dot(p,e),dot(p,vec2(-e.y,e.x)))/vec2(.75,.75);q.x+=mod(floor(q.y),2.)*.5;vec2 z=floor(q),f=abs(fract(q)-.5);float r=fract(sin(dot(z,vec2(12.99,78.23)))*43758.5);c=vec3(.30,.285,.25)*(.82+.32*rs(p*.16))*mix(1.,.9+.2*r,nah);c=mix(c,vec3(.13,.13,.10),step(.482,max(f.x,f.y))*nah*.75);}
         else if(vT==6)c=vec3(.72);else if(vT==7)c=mix(vec3(.018,.035,.035),vec3(.03,.05,.04),gr);
         else if(vT==8)c=vec3(.20,.175,.155)*(.7+.6*rs(p*9.));else if(vT==9)c=vec3(.42,.41,.39);else c=vec3(.16,.13,.11);
         if(vT<6||(vT>10&&vT!=12))c*=(.86+.28*gr)*(1.+(g-.5)*.35*nah);diffuseColor=vec4(c,1.);`],

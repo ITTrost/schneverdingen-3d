@@ -46,10 +46,10 @@ export function schulDinge({ Bau, zufall, glatt, farbe }) {
       for (const [a, e, w] of d.unten || [[X + 0.2, Y - 0.2, 'f']]) {
         const n = Math.max(1, Math.round((e - a) / 1.22)), k = (e - a) / n, o = -t;
         if (w === 'f' || w === 't') { K(a, e, 0, 1.0, o, o + 0.05, TAFEL); K(a, e, 1.0, 2.62, o, o + 0.02, w === 'f' ? GLAS : TAFEL); for (let i = 0; i <= n; i++) K(a + k * i - 0.06, a + k * i + 0.06, 0, 2.66, o, o + 0.1, RAHMEN); for (const y of w === 'f' ? [0.96, 1.95, 2.58] : [0.96, 2.58]) K(a, e, y, y + 0.08, o, o + 0.09, RAHMEN); }
-        if (w === 'z') K(a, e, -0.6, 2.72, o - 0.1, o + 0.3, farbe('#8f4636', 'klinker'));
+        if (w === 'z') K(a, e, -0.6, 2.72, o - 0.1, o + 0.3, farbe('#ba7263', 'klinker'));
         if (w === 'e') { // verglaster Eingang, tief zurückgesetzt, zwei runde Leuchten
           const q = -2.9; K(a, e, 0, 2.72, q - 0.05, q, GLAS); const f = glatt('#7f8583'), M = [a, a + (e - a) * 0.33, a + (e - a) * 0.5, a + (e - a) * 0.67, e]; for (const s of M) K(s - 0.06, s + 0.06, 0, 2.72, q, q + 0.1, f); for (const y of [0, 2.14, 2.62]) K(a, e, y, y + 0.1, q, q + 0.1, f); K(M[0], M[1], 0.86, 0.95, q, q + 0.09, f); K(M[3], M[4], 0, 0.9, q, q + 0.05, f); K(M[1] + 0.1, M[3] - 0.1, 1.0, 1.05, q + 0.1, q + 0.16, STAHL);
-          for (const s of [a, e]) K(s - 0.12, s + 0.12, -0.6, 2.72, q, -0.4, farbe('#8f4636', 'klinker')); for (const s of [M[1] + 0.2, M[3] - 0.2]) b.rund(s, -1.9, 2.52, 2.7, 0.12, 0.3, glatt('#fbe9b8'), 12); K(e + 0.2, e + 0.5, 0.75, 1.55, -0.35, -0.15, STAHL); K(a + 0.12, e - 0.12, -0.02, 0.03, q, 0.4, glatt('#b9b6ae'));
+          for (const s of [a, e]) K(s - 0.12, s + 0.12, -0.6, 2.72, q, -0.4, farbe('#ba7263', 'klinker')); for (const s of [M[1] + 0.2, M[3] - 0.2]) b.rund(s, -1.9, 2.52, 2.7, 0.12, 0.3, glatt('#fbe9b8'), 12); K(e + 0.2, e + 0.5, 0.75, 1.55, -0.35, -0.15, STAHL); K(a + 0.12, e - 0.12, -0.02, 0.03, q, 0.4, glatt('#b9b6ae'));
         }
       }
     },
