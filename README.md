@@ -132,6 +132,7 @@ Die Foto-Werkzeuge (`tools/facade_photo.py`, `fit_camera.py`, `solve_camera.py`,
 | Oberflächenmodell (DOM1, für die Bäume in `stadt/`) | © GeoBasis-DE/LGLN, [DOM1-WMS](https://opendata.lgln.niedersachsen.de/doorman/noauth/dom_wms?SERVICE=WMS&REQUEST=GetCapabilities) | CC BY 4.0 |
 | Luftbild (DOP20) | © GeoBasis-DE/LGLN, [OpenGeoData.NI](https://ni-lgln-opengeodata.hub.arcgis.com/) | CC BY 4.0 |
 | Vorlagen für einzelne Gebäude | [Mapillary](https://www.mapillary.com)-Mitwirkende (nur als Vorlage, keine Bilder in der Karte) | CC BY-SA 4.0 |
+| Weitere Vorlagen | Websites der Gebäude, z. B. Rathaus, St. Ansgar, Landhaus Höpen, Heidjers Wohl (nur angesehen und nachgebaut, keine Bilder in der Karte; Quelle steht je Haus in `data/landmarks.json`) | – |
 | Adresssuche | [Photon](https://photon.komoot.io) von komoot, OSM-Daten | ODbL |
 | Umgebung und Wanderrouten (live) | [Overpass API](https://overpass-api.de), OSM-Daten | ODbL |
 | Kartenbibliothek | [MapLibre GL JS](https://maplibre.org) 4.7.1 (`vendor/`) | BSD-3-Clause |
