@@ -122,6 +122,7 @@ export function stoffe(renderer) {
           if(vMat==10)return c*(.97+.06*wurf(floor(vM.x/.52+.5)))*(1.-.42*fuge(vM.x,.52,.03));
           if(vMat==11){float z=max(fuge(vM.x,.1667,.007),fuge(vM.y,.165,.007));return mix(mix(c,c*1.7+.01,z*.55),vec3(.32,.34,.36),max(fuge(vM.x,1.,.035),fuge(vM.y,1.65,.035)));}
           if(vMat==12){float r=floor(vM.y/.34);return c*(.95+.1*wurf(r*3.1+floor((vM.x+wurf(r)*2.6)/2.6)))*(1.-.5*max(fuge(vM.y,.34,.014),fuge(vM.x+wurf(r)*2.6,2.6,.014)));}
+          if(vMat==14){float r=floor(vM.y/.16);return c*(.92+.13*wurf(r*3.1+floor((vM.x+wurf(r)*3.7)/3.7)))*(1.-.42*fuge(vM.y,.16,.014));}   // waagerechte Bretter
           return c*(1.-.45*fuge(vM.y,.085,.035));}`],
       ['#include <color_fragment>', `
         float mass=vMat==0?1.:vMat==1?.7:vMat==2?.42:vMat==3?.5:vMat==4||vMat==8?1.:vMat==5||vMat==7?.5:.33;
@@ -184,7 +185,7 @@ export function stoffe(renderer) {
         else if(vT==3)c=vec3(.30,.255,.19);else if(vT==4)c=vec3(.25,.21,.145);
         else if(vT==5){c=vec3(.36,.24,.185);vec2 q=fract(p*vec2(4.,8.)+vec2(floor(p.y*8.)*.5,0.));c*=mix(1.,.74+.3*step(.07,q.x)*step(.1,q.y),nah);}
         else if(vT==11){c=vec3(.27,.122,.09);vec2 q=fract(p*vec2(4.,8.)+vec2(floor(p.y*8.)*.5,0.));c*=mix(1.,.72+.32*step(.07,q.x)*step(.1,q.y),nah);}
-        else if(vT==12){c=vec3(.41,.395,.365)*(.8+.36*rs(p*.09))*(.93+.12*rs(p*1.7));vec2 q=abs(fract(p/6.)-.5);c*=mix(1.,1.-.3*step(.494,max(q.x,q.y)),nah);}else if(vT==13)c=vec3(.205,.204,.202)*(.78+.42*rs(p*.07));
+        else if(vT==12){c=vec3(.41,.395,.365)*(.8+.36*rs(p*.09))*(.93+.12*rs(p*1.7));vec2 q=abs(fract(p/6.)-.5);c*=mix(1.,1.-.3*step(.494,max(q.x,q.y)),nah);}else if(vT==13)c=vec3(.205,.204,.202)*(.78+.42*rs(p*.07));else if(vT==14)c=vec3(.40,.275,.245)*(.84+.26*rs(p*.35))*(.9+.2*rs(p*4.));
         else if(vT==6)c=vec3(.72);else if(vT==7)c=mix(vec3(.018,.035,.035),vec3(.03,.05,.04),gr);
         else if(vT==8)c=vec3(.20,.175,.155)*(.7+.6*rs(p*9.));else if(vT==9)c=vec3(.42,.41,.39);else c=vec3(.16,.13,.11);
         if(vT<6||(vT>10&&vT!=12))c*=(.86+.28*gr)*(1.+(g-.5)*.35*nah);diffuseColor=vec4(c,1.);`],
@@ -204,8 +205,9 @@ export function stoffe(renderer) {
         float hh=iD.x/8.,rr=iD.y/30.,sd=iP.w,kf=step(.5,iD.z)*step(9.,hh)*step(mod(sd,10.),5.5);
         float tr=iD.z>.5?mix(.08,.45,kf):min(.28,1.9/hh);vec3 q=position;q.xz=dr(sd)*q.xz;
         ${baum === 3 ? 'rr=min(rr*1.55,hh*.5);' : ''}
-        if(art.a<.5)q*=vec3(.021*hh,.62*hh,.021*hh);else{q.xz*=rr*(1.+.12*sin(sd*3.));q.y=hh*(tr+(1.-tr)*.5)+q.y*hh*(1.-tr)*.5;}
-        vec3 transformed=q+iP.xyz*.02;vL=uv;vS=art.a;vO=position;
+        float bk=step(.5,iD.w);tr=mix(tr,max(tr,.3),bk);   // bk = Birke: weißer Stamm, lichte, hängende Krone
+        if(art.a<.5)q*=vec3(mix(.021,.0165,bk)*hh,mix(.62,.8,bk)*hh,mix(.021,.0165,bk)*hh);else{q.xz*=rr*(1.+.12*sin(sd*3.));q.y=hh*(tr+(1.-tr)*.5)+q.y*hh*(1.-tr)*.5;q.y-=bk*.09*hh*dot(position.xz,position.xz);}
+        vec3 transformed=q+iP.xyz*.02;vL=uv;vS=art.a-.25*bk;vO=position;
         vF=pow(iC.rgb,vec3(2.2));vB=(modelMatrix*vec4(iP.xyz*.02,1.)).xz;` : `
         float an=iP.w/32767.*PI;vec3 q=position*vec3(iD.x/40.,iD.y/40.,1.);q.xz=dr(-an)*q.xz;vec3 transformed=q+iP.xyz*.02;
         vI=vec4(iC.rgb,fract(iP.x*.0137+iP.y*.031+iP.z*.0071));vG=position.xy;
@@ -225,7 +227,7 @@ export function stoffe(renderer) {
             ['#include <color_fragment>', `vec3 f=vF;float mx=max(max(f.r,f.g),max(f.b,.004));bool rot=f.r>f.g*1.25;
               f/=mx;if(!rot)f=vec3(f.r*.5+f.g*.27,f.g*.95,f.b*.42+f.g*.12);f*=.155+.16*mx;
               ${baum === 1 ? 'f*=pow(texture2D(blatt,vL).rgb,vec3(2.2))*vColor.r*1.55;' : 'f*=(.18+1.1*(rs(vO.xz*6.+3.)*.34+rs(vO.xy*7.)*.33+rs(vO.zy*7.+9.)*.33))*vColor.r*1.02;'}
-              if(vS<.5)f=vec3(.10,.07,.05);diffuseColor.rgb=ebene(f,vB);`],
+              if(vS<.5){f=vec3(.10,.07,.05);if(vS<-.1){float bd=rs(vec2(vO.y*52.,atan(vO.x,vO.z)*1.6));f=mix(vec3(.50,.49,.45),vec3(.045,.04,.038),max(smoothstep(.72,.8,bd)*.9,1.-smoothstep(.02,.1,vO.y)));}}diffuseColor.rgb=ebene(f,vB);`],
             ['#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*${baum === 1 ? '.42' : '.12'}*(1.-nacht);`],
             ['#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')],
           ]);

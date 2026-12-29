@@ -8,6 +8,7 @@ import { hofDinge, hofLinien } from './hof.js';
 import { gewerbeDinge, gewerbeLinien } from './gewerbe.js';
 import { gastroDinge } from './gastro.js';
 import { werkDinge, werkLinien, plattenlager } from './werk.js';
+import { campDinge, campLinien } from './camp.js';
 import { rathausDinge, rathausLinien, stadtbrunnen } from './brunnen.js';
 
 const M = 0.02, RAD = Math.PI / 180;
@@ -140,7 +141,7 @@ const LINIEN = {
   steinwall(S, L, y, d) { let i = 0; const r = zufall(21); for (let k = 1; k < L.length; k++) { const [a, e] = [L[k - 1], L[k]], l = Math.hypot(e[0] - a[0], e[1] - a[1]); for (let s = 0; s < l; s += 0.62) for (const h of [0, 0.38]) { const x = a[0] + (e[0] - a[0]) * s / l + (r() - 0.5) * 0.2, z = a[1] + (e[1] - a[1]) * s / l + (r() - 0.5) * 0.2; new Bau(S, x, y(x, z) + h, z, r() * 360).stein(0, 0, 0.8, 0.5, 0.65, glatt(['#8f897d', '#7d766b', '#a19a8d'][i % 3]), i++); } } },
 };
 
-{ const k = { Bau, zufall, holz, glatt, putz: (h) => farbe(h, 'putz'), klinker: (h) => farbe(h, 'klinker'), pfannen: (h) => farbe(h, 'pfannen') }; Object.assign(DINGE, hofDinge(k), gewerbeDinge({ ...k, farbe }), rathausDinge(k), gastroDinge(k), werkDinge({ ...k, farbe })); Object.assign(LINIEN, hofLinien(k), gewerbeLinien(k), rathausLinien(k), werkLinien(k)); }
+{ const k = { Bau, zufall, holz, glatt, putz: (h) => farbe(h, 'putz'), klinker: (h) => farbe(h, 'klinker'), pfannen: (h) => farbe(h, 'pfannen') }; Object.assign(DINGE, hofDinge(k), gewerbeDinge({ ...k, farbe }), rathausDinge(k), gastroDinge(k), werkDinge({ ...k, farbe }), campDinge({ ...k, farbe })); Object.assign(LINIEN, hofLinien(k), gewerbeLinien(k), rathausLinien(k), werkLinien(k), campLinien(k)); }
 
 export class Ausflug {
   constructor(welt, stoffe) {
@@ -161,6 +162,7 @@ export class Ausflug {
     if (D.uhr && quer([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [D.uhr.x + a * D.uhr.radius, D.uhr.z + b * D.uhr.radius]))) this.uhr(o, D.uhr, y);
     (D.beete || []).forEach((b, i) => { if (quer(b.flaeche)) this.beet(o, b, i, y); });
     this.straeucher(o, (D.straeucher || []).filter(([x, z]) => drin(x, z)), y);
+    (D.wiesen || []).forEach((w, i) => { if (quer(w.flaeche)) this.wiese(o, w, i, y); });
     for (const k of D.ringe || []) if (drin(k.x, k.z)) this.ringe(o, k, y);
     if (D.stadtbrunnen && drin(D.stadtbrunnen.x, D.stadtbrunnen.z)) stadtbrunnen(o, D.stadtbrunnen, y(D.stadtbrunnen.x - X, D.stadtbrunnen.z - Z), url, () => this.welt.kacheln.get(o.t.k) === o).then(() => { this.welt.neu = true; });
     this.welt.neu = true;
@@ -237,6 +239,18 @@ export class Ausflug {
     this.polster(o, P, C, I); const g = o.gruppe.children[o.gruppe.children.length - 1]; if (g) g.castShadow = true;
   }
 
+  /** Trockenrasen: hohe Halme in Horsten, dazwischen Schafgarbe und Johanniskraut; je = Büschel je Quadratmeter, ohne = ausgesparte Flächen. */
+  wiese(o, d, nr, y) {
+    const X = o.t.x, Z = o.t.z, xs = d.flaeche.map((p) => p[0]), zs = d.flaeche.map((p) => p[1]), x0 = Math.max(X - 500, Math.min(...xs)), x1 = Math.min(X + 500, Math.max(...xs)), z0 = Math.max(Z - 500, Math.min(...zs)), z1 = Math.min(Z + 500, Math.max(...zs)), r = zufall(400 + nr * 17), G = [], W = [];
+    const n = Math.round((x1 - x0) * (z1 - z0) * (d.je || 0.5) * this.dichte), T = d.farben || [[232, 208, 166], [222, 194, 148], [206, 190, 146], [178, 178, 128]];
+    for (let i = 0; i < n; i++) {
+      const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0), t = r(), h = Math.sin(x * 0.11 + nr) + Math.cos(z * 0.13 + x * 0.05), f = 0.8 + r() * 0.35, a = r(), b = r(); if (h < -1.1 && t < 0.6 || !imVieleck(d.flaeche, x, z) || (d.ohne || []).some((v) => imVieleck(v, x, z))) continue;
+      const c = T[Math.min(T.length - 1, Math.floor(a * a * T.length + (h > 0.9 ? 0.8 : 0)))], g = y(x - X, z - Z) - 0.03;
+      if (d.blumen && b < d.blumen) W.push([x - X, g, z - Z, 0.32 + t * 0.2, 0.45 + t * 0.2, a < 0.6 ? [240, 238, 226] : [236, 200, 70]]); else G.push([x - X, g, z - Z, 0.5 + t * 0.6, (0.32 + b * 0.38) * (d.hoch || 1), c.map((v) => v * f)]);
+    }
+    this.buesche(o, this.gras, this.stoffe.gras, G); if (W.length) this.buesche(o, this.wolle, this.stoffe.gras, W);
+  }
+
   /** Labyrinth aus Lavendelreihen: Kreise mit Durchlässen. */
   ringe(o, d, y) {
     const cx = d.x - o.t.x, cz = d.z - o.t.z, r = zufall(3), L = []; const P = [], C = [], I = [], c = lin(d.farbe);
@@ -297,7 +311,7 @@ export class Ausflug {
       const i = Math.min(3, Math.floor((z - o.t.z + 500) / 250)) * 4 + Math.min(3, Math.floor((x - o.t.x + 500) / 250)), m = [-375 + (i % 4) * 250, -375 + Math.floor(i / 4) * 250]; let q = o.zellen.find((k) => k.m.x === m[0] && k.m.z === m[1]); const y = this.welt.hoehe(x, z) - o.yref;
       if (!q) o.zellen.push(q = { m: new THREE.Vector3(m[0], y, m[1]), sph: new THREE.Sphere(new THREE.Vector3(m[0], y + 10, m[1]), 200), teile: [], stufe: -1, g: null });
       let t = q.teile.find((k) => k.nadel === !laub); if (!t) q.teile.push(t = { nadel: !laub, P: new Int16Array(0), D: new Uint8Array(0), C: new Uint8Array(0), n: 0 });
-      const dazu = (a, w) => { const r = new a.constructor(a.length + 4); r.set(a); r.set(w, a.length); return r; }, f = rgb(c || '#4a6a44'); t.P = dazu(t.P, [(x - o.t.x) / M, y / M, (z - o.t.z) / M, Math.round(x * 7) % 5]); t.D = dazu(t.D, [h * 8, b * 30, laub ? 0 : 1, 0]); t.C = dazu(t.C, [...f, 255]); t.n++;
+      const dazu = (a, w) => { const r = new a.constructor(a.length + 4); r.set(a); r.set(w, a.length); return r; }, f = rgb(c || '#4a6a44'); t.P = dazu(t.P, [(x - o.t.x) / M, y / M, (z - o.t.z) / M, Math.round(x * 7) % 5]); t.D = dazu(t.D, [h * 8, b * 30, laub ? 0 : 1, laub === 2 ? 1 : 0]); t.C = dazu(t.C, [...f, 255]); t.n++;
       if (q.g) { o.gruppe.remove(q.g); q.g = null; } q.stufe = -1;
     }
   }

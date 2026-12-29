@@ -9,7 +9,7 @@
   { "name": "Segelfluggelände Höpen", "kind": "Flugplatz", "lon": 9.7906848, "lat": 53.1477558, "zoom": 15, "aliases": ["Segelflug", "Reinsehlener Weg"] },
   { "name": "Heimathaus De Theeshof", "kind": "Museum", "lon": 9.7862425, "lat": 53.1300206, "zoom": 17.5, "aliases": ["Theeshof", "Hansahlener Dorfstraße", "Treppenspeicher", "Backhaus"] },
   { "name": "Eine-Welt-Kirche", "kind": "Kirche", "lon": 9.8095855, "lat": 53.1098698, "zoom": 18, "aliases": ["Ernst-Dax-Straße", "Expo"] },
-  { "name": "Camp Reinsehlen", "kind": "Ortsteil", "lon": 9.8208115, "lat": 53.144559, "zoom": 15.5, "aliases": ["Reinsehlen"] },
+  { "name": "Camp Reinsehlen", "kind": "Ortsteil", "lon": 9.8208115, "lat": 53.144559, "zoom": 15.5, "aliases": ["Reinsehlen", "Magerrasen"] },
   { "name": "Osterheide", "kind": "Heide", "lon": 9.8359026, "lat": 53.1141171, "zoom": 14, "aliases": ["Heber"] },
   { "name": "Pietzmoor", "kind": "Moor", "lon": 9.8070738, "lat": 53.0913481, "zoom": 14.8, "aliases": ["Moor", "Langeloh"] },
   { "name": "Hof Möhr", "kind": "Hof", "lon": 9.8490481, "lat": 53.0973674, "zoom": 16, "aliases": ["Möhr"] },
@@ -24,5 +24,10 @@
   { "name": "Schafstall Osterheide", "kind": "Heide", "lon": 9.8382018, "lat": 53.1164591, "zoom": 18, "aliases": [] },
   { "name": "Bienenzaun am Höpen", "kind": "Heide", "lon": 9.8012883, "lat": 53.1361125, "zoom": 18, "aliases": [] },
   { "name": "Dorow GmbH", "kind": "Firma", "lon": 9.8048, "lat": 53.1231, "zoom": 18, "aliases": ["Dorow Heizung Lüftung Sanitär", "Heizung", "Sanitär", "Klempner", "Hoornsfeld 4", "celseo"] },
-  { "name": "BRESPA-Werk", "kind": "Firma", "lon": 9.81055, "lat": 53.12385, "zoom": 17, "aliases": ["Brespa", "DW Systembau", "Consolis", "Betonwerk", "Spannbetonwerk", "Stockholmer Straße 1"] }
+  { "name": "BRESPA-Werk", "kind": "Firma", "lon": 9.81055, "lat": 53.12385, "zoom": 17, "aliases": ["Brespa", "DW Systembau", "Consolis", "Betonwerk", "Spannbetonwerk", "Stockholmer Straße 1"] },
+  { "name": "Lodge Reinsehlen", "kind": "Hotel", "lon": 9.815221, "lat": 53.148019, "zoom": 17, "aliases": ["Hotel Camp Reinsehlen", "MehrBlick"] },
+  { "name": "Gasthaus der Lodge Reinsehlen", "kind": "Restaurant", "lon": 9.81934, "lat": 53.145995, "zoom": 17.5, "aliases": ["Alfred Toepfer Akademie", "NNA"] },
+  { "name": "HöhenwegArena", "kind": "Kletterpark", "lon": 9.820194, "lat": 53.142978, "zoom": 17, "aliases": ["Hochseilgarten", "Kletterpark", "Panzerwaschanlage"] },
+  { "name": "Knickpyramide", "kind": "Kunst", "lon": 9.817818, "lat": 53.144981, "zoom": 18.5, "aliases": ["Pyramide Camp Reinsehlen"] },
+  { "name": "Trafohaus Camp Reinsehlen", "kind": "Kunst", "lon": 9.824726, "lat": 53.150102, "zoom": 18, "aliases": ["Streifenhaus"] }
 ]

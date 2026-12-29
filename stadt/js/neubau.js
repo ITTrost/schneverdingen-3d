@@ -4,7 +4,7 @@
 // 'netz'  = freie Flächen [[x, z, Höhe], …] für Dächer, die weder Flügel noch Flachdach sind; die unterste Kante zuerst.
 import * as THREE from 'three';
 
-const M = { klinker: 0, putz: 1, pfannen: 2, glatt: 3, holz: 4, feldstein: 5, fachwerk: 6, reet: 7, trapez: 9, falz: 10, solar: 11, paneel: 12, lamelle: 13 };
+const M = { klinker: 0, putz: 1, pfannen: 2, glatt: 3, holz: 4, feldstein: 5, fachwerk: 6, reet: 7, trapez: 9, falz: 10, solar: 11, paneel: 12, lamelle: 13, bretter: 14 };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), rgb255 = (h) => rgb(h).map((x) => x * 255);
 export const farbe = (h, m) => [...rgb(h), M[m] / 255];
 
@@ -45,13 +45,13 @@ export function plaetze(liste, o, welt, stoff) {
       if (bleibt.length < q.n) { for (const k of ['P', 'D', 'C']) { const r = new q[k].constructor(bleibt.length * 4); bleibt.forEach((i, j) => r.set(q[k].subarray(i * 4, i * 4 + 4), j * 4)); q[k] = r; } q.n = bleibt.length; }
     }
     if (art === 'frei') continue;
-    const typ = art === 'grau' ? 2 : art === 'sand' ? 3 : art === 'asphalt' ? 1 : art === 'beton' ? 12 : art === 'hof' ? 13 : 11;
+    const typ = art === 'grau' ? 2 : art === 'sand' ? 3 : art === 'asphalt' ? 1 : art === 'beton' ? 12 : art === 'hof' ? 13 : art === 'rotkies' ? 14 : 11;
     const X = V.map((p) => p[0]), Z = V.map((p) => p[1]), [x0, x1, z0, z1] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)];
     const u0 = Math.max(x0, o.t.x - 500), u1 = Math.min(x1, o.t.x + 500), w0 = Math.max(z0, o.t.z - 500), w1 = Math.min(z1, o.t.z + 500); if (u0 >= u1 || w0 >= w1) continue;
     // 'fahrbahn': Asphalt in der Fläche wird graues Pflaster (Eintrag ans Ende der Liste, damit andere Flächen die Fahrbahn noch erkennen)
     if (art === 'fahrbahn') { if (o.weg) { const b = o.weg.geometry.attributes.position.data, A = b.array, J = o.weg.geometry.index.array; for (let i = 0; i < J.length; i += 3) { const t = [J[i] * 4, J[i + 1] * 4, J[i + 2] * 4]; if (t.every((k) => [1, 2, 6].includes(A[k + 3])) && imVieleck(V, t.reduce((n, k) => n + A[k], 0) / 150 + o.t.x, t.reduce((n, k) => n + A[k + 2], 0) / 150 + o.t.z)) for (const k of t) A[k + 3] = 2; } b.needsUpdate = true; } continue; }
     // Gehwege und Fußwege in der Fläche bekommen dasselbe Pflaster
-    if (o.weg && [1, 11, 13].includes(typ)) { const b = o.weg.geometry.attributes.position.data, A = b.array; for (let i = 0; i < A.length; i += 4) if ((typ === 1 || typ === 13 || ganz ? [0, 2, 3, 4, 5] : [0, 3, 5]).includes(A[i + 3]) && imVieleck(V, A[i] * 0.02 + o.t.x, A[i + 2] * 0.02 + o.t.z)) A[i + 3] = typ; b.needsUpdate = true; }
+    if (o.weg && ([1, 11, 13].includes(typ) || ganz)) { const b = o.weg.geometry.attributes.position.data, A = b.array; for (let i = 0; i < A.length; i += 4) if ((typ === 1 || typ === 13 || ganz ? [0, 2, 3, 4, 5] : [0, 3, 5]).includes(A[i + 3]) && imVieleck(V, A[i] * 0.02 + o.t.x, A[i + 2] * 0.02 + o.t.z)) A[i + 3] = typ; b.needsUpdate = true; }
     // 'ohneWege': Fußwege aus den Kartendaten entfallen, wo Pflaster, Stufen und Platten eigens gebaut sind
     if (o.weg && ohneWege) { const A = o.weg.geometry.attributes.position.data.array, x = o.weg.geometry.index, J = x.array; for (let i = 0; i < J.length; i += 3) { const q = [J[i] * 4, J[i + 1] * 4, J[i + 2] * 4]; if (![0, 3, 5, 11].includes(A[q[0] + 3])) continue; const m = q.reduce((n, k) => n + A[k], 0) / 150 + o.t.x, w = q.reduce((n, k) => n + A[k + 2], 0) / 150 + o.t.z; if (imVieleck(V, m, w)) J[i + 1] = J[i + 2] = J[i]; } x.needsUpdate = true; }
     // Fahrbahn aussparen: Zellen, die ganz auf Asphalt liegen, entfallen
