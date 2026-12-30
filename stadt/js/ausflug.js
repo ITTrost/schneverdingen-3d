@@ -12,6 +12,7 @@ import { campDinge, campLinien } from './camp.js';
 import { schulDinge, schulLinien } from './schule.js';
 import { sportDinge, sportLinien, feldlinien } from './sport.js';
 import { kreuzungsDinge, kreuzungsLinien } from './kreuzung.js';
+import { kirchenDinge } from './kirche.js';
 import { rathausDinge, rathausLinien, stadtbrunnen } from './brunnen.js';
 
 const M = 0.02, RAD = Math.PI / 180;
@@ -144,7 +145,7 @@ const LINIEN = {
   steinwall(S, L, y, d) { let i = 0; const r = zufall(21); for (let k = 1; k < L.length; k++) { const [a, e] = [L[k - 1], L[k]], l = Math.hypot(e[0] - a[0], e[1] - a[1]); for (let s = 0; s < l; s += 0.62) for (const h of [0, 0.38]) { const x = a[0] + (e[0] - a[0]) * s / l + (r() - 0.5) * 0.2, z = a[1] + (e[1] - a[1]) * s / l + (r() - 0.5) * 0.2; new Bau(S, x, y(x, z) + h, z, r() * 360).stein(0, 0, 0.8, 0.5, 0.65, glatt(['#8f897d', '#7d766b', '#a19a8d'][i % 3]), i++); } } },
 };
 
-{ const k = { Bau, zufall, holz, glatt, putz: (h) => farbe(h, 'putz'), klinker: (h) => farbe(h, 'klinker'), pfannen: (h) => farbe(h, 'pfannen') }; Object.assign(DINGE, hofDinge(k), gewerbeDinge({ ...k, farbe }), rathausDinge(k), gastroDinge(k), werkDinge({ ...k, farbe }), campDinge({ ...k, farbe }), schulDinge({ ...k, farbe }), sportDinge({ ...k, farbe }), kreuzungsDinge({ ...k, farbe })); Object.assign(LINIEN, hofLinien(k), gewerbeLinien(k), rathausLinien(k), werkLinien(k), campLinien(k), schulLinien(k), sportLinien(k), kreuzungsLinien(k)); }
+{ const k = { Bau, zufall, holz, glatt, putz: (h) => farbe(h, 'putz'), klinker: (h) => farbe(h, 'klinker'), pfannen: (h) => farbe(h, 'pfannen') }; Object.assign(DINGE, hofDinge(k), gewerbeDinge({ ...k, farbe }), rathausDinge(k), gastroDinge(k), werkDinge({ ...k, farbe }), campDinge({ ...k, farbe }), schulDinge({ ...k, farbe }), sportDinge({ ...k, farbe }), kreuzungsDinge({ ...k, farbe }), kirchenDinge({ ...k, farbe })); Object.assign(LINIEN, hofLinien(k), gewerbeLinien(k), rathausLinien(k), werkLinien(k), campLinien(k), schulLinien(k), sportLinien(k), kreuzungsLinien(k)); }
 
 export class Ausflug {
   constructor(welt, stoffe) {

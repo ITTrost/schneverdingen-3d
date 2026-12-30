@@ -222,6 +222,7 @@ SHOP_CLASSES = {'shop', 'grocery', 'bakery', 'clothing_store', 'cafe', 'restaura
 SHOP_FUNCTIONS = {'31001_1120', '31001_1121', '31001_1122', '31001_1123', '31001_1130', '31001_1131',
                   '31001_2010', '31001_2050', '31001_2051', '31001_2310'}
 STREET_CLASSES = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'path'}  # ohne Zufahrten
+LAEDEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'orte_korrektur.json')))['laeden']  # von Hand berichtigt
 SHOP_GROUND = 3.8   # Höhe des Ladengeschosses (muss zum Shader in js/buildings.js passen)
 WIN_CELL = 2.7      # Fensterraster in Metern (Shader)
 
@@ -359,7 +360,7 @@ def build_tile(path, dem=None, osm=None):
         seed = zlib.crc32(rec['id'].encode()) & 0xFF
         shops = osm.shops_at(rec['id']) if (osm and cls in (F_HOUSE, F_HEIDEHOF)) else []
         if shops:
-            rec['l'] = [x for x in shops if x][:3] or ['Geschäft']
+            rec['l'] = LAEDEN.get(rec['id']) or [x for x in shops if x][:3] or ['Geschäft']
         elif osm and cls == F_HOUSE and rec['fc'] in SHOP_FUNCTIONS:
             shops = ['']   # laut ALKIS Geschäftshaus, aber kein Geschäft in OSM eingetragen
         tr = attr(bel, 'MittlereTraufHoehe')
