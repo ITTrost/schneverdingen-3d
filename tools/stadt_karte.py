@@ -151,6 +151,10 @@ def main():
     st = {}
     for nm, x, z, w in namen:
         st.setdefault(nm, []).extend([x, z, w])
+    # Von Hand berichtigte Orte gehen vor
+    korr = json.load(open(os.path.join(ROOT, 'tools', 'orte_korrektur.json')))['poi']
+    neu = {v[0] for v in korr}
+    poi = {k: v for k, v in poi.items() if v[0] not in neu} | {(v[0], 0, 0): list(v) for v in korr}
     # Höhe des Gebäudes unter jedem Ort, damit die Beschriftung über dem Dach steht
     keys = {f'{(v[3] + CX) // 1000}_{(CY - v[4]) // 1000}' for v in poi.values()}
     haus, hoch = [], []

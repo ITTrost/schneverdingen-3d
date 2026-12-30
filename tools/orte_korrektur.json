@@ -1,0 +1,6 @@
+{
+ "hinweis": "Von Hand berichtigte Orte, wo OpenStreetMap veraltet ist. 'poi' ersetzt oder ergänzt Einträge in data/stadt/karte.json [Name, Gruppe, Rang, x, z] (stadt_karte.py), 'laeden' die Läden im Info-Fenster je Gebäude (build_lod2.py).",
+ "poi": [["Heidjer Teleshop", 2, 3, 119, 183], ["Heidekeramik Malstudio", 2, 3, 112, 187]],
+ "laeden": {"DENILD8800004qJn": ["Heidekeramik Malstudio", "Heidjer Teleshop", "NKD", "Stadt-Apotheke"], "DENILD8800004s63": ["Hautnah Fusspflege"]},
+ "quelle": "Teleshop: heidjer-teleshop.de (Verdener Str. 13, Eingang Bergstr.), abgerufen 30.12.2026. Malstudio: neueroeffnung.info (Verdener Str. 13, seit 16.09.2026). Lage im Haus geschätzt."
+}

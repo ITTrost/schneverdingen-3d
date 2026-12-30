@@ -40,6 +40,7 @@
   {"linie": [[3114.6, 3056.4], [3116.2, 3117.4]], "wasser": "000000000000", "gelaender": []}
  ],
  "dinge": [
+  {"art": "glockenturm", "name": "Eine-Welt-Kirche, Laterne, Glaskuppel und Glockenturm", "x": 1492.13, "z": 1000.87, "r": 0, "y": 9.22, "b": 4.1, "t": 4.35, "ab": 10.0, "kasten": 12.26, "kuppel": 2.8, "spitze": 20.8},
   {"art": "kiste", "name": "Bahnbrücke, Widerlager", "x": 1369.78, "z": -721.87, "r": 189.1, "b": 9.6, "t": 4.6, "y0": -1, "h": 11.9, "farbe": "#a5a39c", "bei": [1370.7, -727.8]},
   {"art": "kiste", "name": "Bahnbrücke, Durchfahrt", "x": 1369.8, "z": -721.97, "r": 189.1, "b": 6.0, "t": 4.6, "y0": -1, "h": 7.9, "farbe": "#15171a", "bei": [1370.7, -727.8]},
   {"art": "kiste", "name": "Bahnbrücke, Brüstung", "x": 1366.81, "z": -719.37, "r": 169.3, "b": 15, "t": 0.28, "y0": -0.6, "h": 0.95, "farbe": "#b3b1aa", "deckel": "#8f8d87", "bei": [1368.2, -712.0]},
