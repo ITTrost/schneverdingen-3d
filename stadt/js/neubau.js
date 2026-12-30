@@ -60,7 +60,7 @@ export function plaetze(liste, o, welt, stoff) {
       const bleibt = []; for (let i = 0; i < q.n; i++) if (!imVieleck(V, q.P[i * 4] * 0.02 + o.t.x, q.P[i * 4 + 2] * 0.02 + o.t.z)) bleibt.push(i);
       if (bleibt.length < q.n) { for (const k of ['P', 'D', 'C']) { const r = new q[k].constructor(bleibt.length * 4); bleibt.forEach((i, j) => r.set(q[k].subarray(i * 4, i * 4 + 4), j * 4)); q[k] = r; } q.n = bleibt.length; }
     }
-    if (art === 'frei') continue;
+    if (art === 'frei' && !ohneWege) continue;
     if (art === 'raus') { schneide(V, o); continue; }
     const typ = art === 'grau' ? 2 : art === 'sand' ? 3 : art === 'asphalt' ? 1 : art === 'beton' ? 12 : art === 'hof' ? 13 : art === 'rotkies' ? 14 : art === 'platten' ? 15 : { tartan: 16, kunstrasen: 17, rasen: 18, spielrasen: 19, tennis: 20, altrasen: 21 }[art] || 11;
     const X = V.map((p) => p[0]), Z = V.map((p) => p[1]), [x0, x1, z0, z1] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)];
@@ -71,6 +71,7 @@ export function plaetze(liste, o, welt, stoff) {
     if (o.weg && ([1, 11, 13].includes(typ) || ganz)) { const b = o.weg.geometry.attributes.position.data, A = b.array; for (let i = 0; i < A.length; i += 4) if ((typ === 1 || typ === 13 || ganz ? [0, 2, 3, 4, 5] : [0, 3, 5]).includes(A[i + 3]) && imVieleck(V, A[i] * 0.02 + o.t.x, A[i + 2] * 0.02 + o.t.z)) A[i + 3] = typ; b.needsUpdate = true; }
     // 'ohneWege': Fußwege aus den Kartendaten entfallen, wo Pflaster, Stufen und Platten eigens gebaut sind
     if (o.weg && ohneWege) { const A = o.weg.geometry.attributes.position.data.array, x = o.weg.geometry.index, J = x.array; for (let i = 0; i < J.length; i += 3) { const q = [J[i] * 4, J[i + 1] * 4, J[i + 2] * 4]; if (![0, 3, 5, 11].includes(A[q[0] + 3])) continue; const m = q.reduce((n, k) => n + A[k], 0) / 150 + o.t.x, w = q.reduce((n, k) => n + A[k + 2], 0) / 150 + o.t.z; if (imVieleck(V, m, w)) J[i + 1] = J[i + 2] = J[i]; } x.needsUpdate = true; }
+    if (art === 'frei') continue;
     // Fahrbahn aussparen: Zellen, die ganz auf Asphalt liegen, entfallen
     const strasse = new Map(); if (o.weg) { const A = o.weg.geometry.attributes.position.data.array, J = o.weg.geometry.index.array; for (let i = 0; i < J.length; i += 3) { const t = [J[i] * 4, J[i + 1] * 4, J[i + 2] * 4]; if (![1, 6].includes(A[t[0] + 3])) continue; const T = t.map((k) => [A[k] * 0.02 + o.t.x, A[k + 2] * 0.02 + o.t.z]), g = (k, f) => Math.floor(f(...T.map((p) => p[k])) / 8); if (g(0, Math.max) * 8 < u0 - 8 || g(0, Math.min) * 8 > u1 || g(1, Math.max) * 8 < w0 - 8 || g(1, Math.min) * 8 > w1) continue; for (let x = g(0, Math.min); x <= g(0, Math.max); x++) for (let z = g(1, Math.min); z <= g(1, Math.max); z++) { const n = x + ',' + z; if (!strasse.has(n)) strasse.set(n, []); strasse.get(n).push(T); } } }
     const aufStrasse = ([x, z]) => (strasse.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)) || []).some((T) => imVieleck(T, x, z));
