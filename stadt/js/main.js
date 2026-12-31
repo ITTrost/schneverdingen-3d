@@ -17,6 +17,7 @@ import { Namen } from './namen.js';
 import { Ebenen } from './ebenen.js';
 import { initGebaeude } from './gebaeude.js';
 import { initInfo } from './info.js';
+import { Ereignisse } from './ereignisse.js';
 
 const $ = (id) => document.getElementById(id);
 const frage = new URLSearchParams(location.search);
@@ -98,8 +99,10 @@ const ANSICHTEN = {
   strasse: { x: 52, z: 136, d: 42, blick: 326, neigung: 3 },
 };
 let flug = null;
+/** Blickpunkt über dem Boden: an einem Ereignis auf Augenhöhe der Figuren. */
+const blickhoehe = (x, z) => welt.hoehe(x, z) + (ereignisse?.an(x, z) ? 1.3 : 3);
 function lage({ x, z, d, blick, neigung }) {
-  const b = blick * Math.PI / 180, n = neigung * Math.PI / 180, ziel = new THREE.Vector3(x, welt.hoehe(x, z) + 3, z);
+  const b = blick * Math.PI / 180, n = neigung * Math.PI / 180, ziel = new THREE.Vector3(x, blickhoehe(x, z), z);
   const von = new THREE.Vector3(x - Math.sin(b) * Math.cos(n) * d, 0, z + Math.cos(b) * Math.cos(n) * d);
   von.y = Math.max(ziel.y + Math.sin(n) * d, welt.hoehe(von.x, von.z) + 2);
   return { ziel, von };
@@ -118,6 +121,7 @@ function fliege(a, { dauer, linear, fertig } = {}) {
 }
 function brichAb() { const f = flug; flug = null; f?.fertig?.(); }
 
+let ereignisse = null;                                             // kleine Szenen zum Entdecken
 let fahrt = null;                                                   // Fahrmodus, erst beim ersten Einsteigen geladen
 function bewege(jetzt) {
   if (fahrt?.schritt(jetzt)) return true;
@@ -133,8 +137,9 @@ function bewege(jetzt) {
   const g = welt.grenzen, z = steuer.target, x0 = z.x, z0 = z.z;
   z.x = THREE.MathUtils.clamp(z.x, g.x0, g.x1); z.z = THREE.MathUtils.clamp(z.z, g.z0, g.z1);
   kamera.position.x += z.x - x0; kamera.position.z += z.z - z0;
-  const dy = (welt.hoehe(z.x, z.z) + 3 - z.y) * 0.25;              // Blickpunkt folgt dem Gelände
+  const dy = (blickhoehe(z.x, z.z) - z.y) * 0.25;              // Blickpunkt folgt dem Gelände
   if (Math.abs(dy) > 0.004) { z.y += dy; kamera.position.y += dy; }
+  steuer.minDistance = ereignisse?.an(z.x, z.z) ? 5 : 14;             // an die Figuren darf man näher heran
   steuer.update();
   const unten = welt.hoehe(kamera.position.x, kamera.position.z) + 1.7;
   if (kamera.position.y < unten) { kamera.position.y = unten; kamera.lookAt(z); }
@@ -166,6 +171,7 @@ function schritt(jetzt) {
   if (welt.neu && (!warten || bewegt || jetzt - gezeichnet > Math.max(250, dauer * 4))) { welt.neu = false; neuGeladen = true; schmutzig = Math.max(schmutzig, 1); }
   if (ladend !== warten > 0) { ladend = warten > 0; document.body.classList.toggle('laedt', ladend); if (!ladend) melde(''); }
   if (bewegt) schmutzig = Math.max(schmutzig, 2);
+  if (ereignisse?.schritt(jetzt)) schmutzig = Math.max(schmutzig, 1);
   if (!schmutzig) return;
   schmutzig--;
   zeichne();
@@ -197,11 +203,13 @@ function initZeit() {
 
 // ---------------------------------------------------------------- Klicks: kurzer Tipp ohne Ziehen
 const klickHoerer = [];
-function initKlick(gebaeude, info, bearbeiten) {
+function initKlick(gebaeude, info, bearbeiten, ereignisse) {
   const el = renderer.domElement; let start = null, nr = 0;
   el.addEventListener('pointerdown', (e) => { start = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY, e.timeStamp] : null; });
   el.addEventListener('pointerup', async (e) => {
     if (!start || fahrt?.an || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 7 || e.timeStamp - start[2] > 600) return;
+    const ev = !bearbeiten && ereignisse.bei(e.clientX, e.clientY);
+    if (ev) { nr++; info.ereignis(ev.e, () => ereignisse.spiele(ev)); fliege({ x: ev.e.x, z: ev.e.z, d: innerWidth < innerHeight ? 13 : 9, blick: -ev.e.r, neigung: 9 }, { dauer: 1400, fertig: () => ereignisse.spiele(ev) }); return; }
     const my = ++nr, o = !bearbeiten && namen.bei(e.clientX, e.clientY);
     if (o) { info.zeige(o[3], o[4], o[0]); return; }
     const f = await gebaeude.finde(e.clientX, e.clientY); if (my !== nr) return;
@@ -275,12 +283,13 @@ try {
 
   const mobil = () => matchMedia('(max-width: 760px)').matches;
   const zeigeEbenen = (an) => { $('layers').classList.toggle('open', an); $('layers-toggle').setAttribute('aria-expanded', String(an)); };
-  const info = initInfo({ feld: $('info'), inhalt: $('info-body'), zu: $('info-close'), gebaeude, daten, fliege, beiOeffnen: () => { if (mobil()) zeigeEbenen(false); } });
+  const info = initInfo({ feld: $('info'), inhalt: $('info-body'), zu: $('info-close'), gebaeude, daten, fliege, beiOeffnen: () => { if (mobil()) zeigeEbenen(false); }, beiRand: (px) => { if (!document.body.classList.contains('touring')) setzeRand(px && mobil() ? Math.max(0, innerHeight - $('info').getBoundingClientRect().top - document.querySelector('.brand').getBoundingClientRect().bottom) : 0); } });   // Mitte zwischen Kopf und Info-Feld
   $('layers-toggle').addEventListener('click', () => { const an = !$('layers').classList.contains('open'); if (an) info.close(); zeigeEbenen(an); });
   ebenen = new Ebenen({ scene, welt, stoffe: S, namen, daten, url, neuZeichnen });
   ebenen.panel($('layer-list'), $('hiking-status'));
   initZeit();
-  initKlick(gebaeude, info, bearbeiten);
+  ereignisse = new Ereignisse({ scene, welt, kamera, leinwand: renderer.domElement, ruhig: reducedMotion, beiNeu: neuZeichnen });
+  initKlick(gebaeude, info, bearbeiten, ereignisse);
   const karte = kartenErsatz();
 
   initSearch({ input: $('search-input'), list: $('search-results'), places: suchliste(orte, daten), onSelect: (r) => {
@@ -321,7 +330,7 @@ try {
   for (const e of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(e, () => { flug = null; document.body.classList.add('bewegt'); }, { passive: true });
   renderer.domElement.addEventListener('webglcontextlost', () => melde('Die Grafik wurde unterbrochen. Bitte die Seite neu laden.'));
   requestAnimationFrame(schritt);
-  window.stadt = { welt, kamera, steuer, renderer, himmel, scene, fliege, ansicht, ort, grad, stufe, gebaeude, namen, setzeZeit, get fahrt() { return fahrt; }, stand: () => ({ offen: welt.offen, laden: welt.laden, kacheln: welt.kacheln.size, dpr, aoAus }) };
+  window.stadt = { welt, kamera, steuer, renderer, himmel, scene, fliege, ansicht, ort, grad, stufe, gebaeude, namen, ereignisse, setzeZeit, get fahrt() { return fahrt; }, stand: () => ({ offen: welt.offen, laden: welt.laden, kacheln: welt.kacheln.size, dpr, aoAus }) };
 } catch (e) {
   console.error(e);
   melde('Die Stadt konnte nicht geladen werden. Bitte prüfe die Verbindung und lade die Seite neu.');
