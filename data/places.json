@@ -61,5 +61,6 @@
   { "name": "Abenteuerspielplatz im Südpark", "kind": "Spielplatz", "lon": 9.786717, "lat": 53.111758, "zoom": 17.8, "aliases": ["Spielplatz", "Abenteuerspielplatz", "Spielburg"] },
   { "name": "Skateanlage im Südpark", "kind": "Sport", "lon": 9.787138, "lat": 53.112681, "zoom": 18, "aliases": ["Skatepark", "Skaten", "Rollsportanlage", "Pumptrack"] },
   { "name": "Schafstallkirche", "kind": "Kirche", "lon": 9.787064, "lat": 53.115999, "zoom": 18.3, "aliases": ["Schafstall-Kirche", "Kirche im Park"] },
-  { "name": "Kneippbecken im Südpark", "kind": "Freizeit", "lon": 9.787475, "lat": 53.115637, "zoom": 18.3, "aliases": ["Kneipp", "Wassertreten"] }
+  { "name": "Kneippbecken im Südpark", "kind": "Freizeit", "lon": 9.787475, "lat": 53.115637, "zoom": 18.3, "aliases": ["Kneipp", "Wassertreten"] },
+  { "name": "Jettepark", "kind": "Park", "lon": 9.791836, "lat": 53.117136, "zoom": 18.3, "aliases": ["Jette-Park", "Boulebahn", "Boccia", "Bergstraße Ecke Oststraße"] }
 ]

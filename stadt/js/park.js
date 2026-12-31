@@ -136,7 +136,7 @@ export function parkDinge({ Bau, zufall, glatt, farbe }) {
       else { b.rund(0, 0, -0.3, 1.45, 0.07, 0.06, c, 8); b.stab([-0.35, 1.4, 0], [0.35, 1.4, 0], 0.05, a); for (const s of [-1, 1]) { b.stab([0, 0.75, 0], [s * 0.4, 0.3, 0.25], 0.06, a); b.kasten(s * 0.4 - 0.12, s * 0.4 + 0.12, 0.26, 0.31, 0.1, 0.45, c); } }
     },
     /** Boulebahn: Kiesfläche liegt als Platz darunter, hier die Einfassung und die Trennbalken. */
-    boule(b, d) { const B = d.b / 2, L = d.t / 2, c = PFOSTEN; for (const u of [-B, 0, B]) b.kasten(u - 0.07, u + 0.07, -0.2, 0.17, -L, L, c); for (const w of [-L, L]) b.kasten(-B, B, -0.2, 0.17, w - 0.07, w + 0.07, c); const k = glatt('#8f979b'); for (const [u, w] of [[0.8, 1.6], [1.1, 1.9], [0.6, 2.2], [1.3, 1.3]]) b.stein(u, w, 0.12, 0.14, 0.12, k, 2); b.stein(0.95, 1.75, 0.06, 0.1, 0.06, ROT, 2); },
+    boule(b, d) { const B = d.b / 2, L = d.t / 2, c = PFOSTEN, R = d.rahmen !== false; if (R) for (const u of [-B, 0, B]) b.kasten(u - 0.07, u + 0.07, -0.2, 0.17, -L, L, c); if (R) for (const w of [-L, L]) b.kasten(-B, B, -0.2, 0.17, w - 0.07, w + 0.07, c); const k = glatt('#8f979b'); for (const [u, w] of [[0.8, 1.6], [1.1, 1.9], [0.6, 2.2], [1.3, 1.3]]) b.stein(u, w, 0.12, 0.14, 0.12, k, 2); b.stein(0.95, 1.75, 0.06, 0.1, 0.06, ROT, 2); },
     /** Kneippbecken zum Wassertreten: gemauerter Rand, Wasser, Handlauf in der Mitte und Stufen. */
     kneippbecken(b, d) {
       const B = d.b / 2, Q = d.t / 2, c = glatt('#c6bfb0'), r = 0.4; b.kasten(-B, B, -0.4, 0.3, Q - r, Q, c); b.kasten(-B, B, -0.4, 0.3, -Q, -Q + r, c); b.kasten(-B, -B + r, -0.4, 0.3, -Q, Q, c); b.kasten(B - r, B, -0.4, 0.3, -Q, Q, c); b.feld([[-B + r, 0.17, -Q + r], [B - r, 0.17, -Q + r], [B - r, 0.17, Q - r], [-B + r, 0.17, Q - r]], WASSER);
