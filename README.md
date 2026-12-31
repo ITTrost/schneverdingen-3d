@@ -34,6 +34,7 @@ Die Startseite ist eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, 
 | `stadt/js/gelaende.js` | Bodenhöhe einer Kachel (10-m-Gitter und feine Fahrbahn) und das Bodennetz dazu |
 | `stadt/js/hindernisse.js` | Fahrmodus: Belag und Hindernisse, berechnet aus den gezeichneten Netzen (Schnitt in Stoßstangenhöhe) |
 | `stadt/js/wagen.js` | Fahrmodus: das Auto, Staub, Reifenspuren, Schatten |
+| `stadt/js/menschen.js` | Menschen als kleine Puppen aus Bausteinen (Kopf, Frisur, Kleidung, Haltung); Beschreibungen in `FIGUREN`, bisher die Heidekönigin. Noch nirgends in der Karte aufgestellt |
 | `stadt/js/heide.js` | Heidebüsche rund um die Kamera, Heidschnucken |
 | `stadt/js/namen.js`, `ebenen.js`, `info.js`, `geo.js` | Beschriftung, Kartenebenen, Info-Feld, Koordinaten |
 | `js/search.js`, `tour.js`, `editor.js`, `config.js`, `sun.js` | gemeinsam mit der bisherigen Karte genutzt |
