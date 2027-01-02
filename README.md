@@ -36,6 +36,7 @@ Die Startseite ist eine eigenständige 3D-Szene ohne Kartenbibliothek. Klinker, 
 | `stadt/js/wagen.js` | Fahrmodus: das Auto, Staub, Reifenspuren, Schatten |
 | `stadt/js/menschen.js` | Menschen als kleine Puppen aus Bausteinen (Kopf, Frisur, Kleidung, Haltung); Beschreibungen in `FIGUREN`, z. B. Heidekönigin, Ehrendame, Page |
 | `stadt/js/ereignisse.js` | Kleine Szenen zum Entdecken (Easter Eggs), Liste `EREIGNISSE`: Krönung der Heidekönigin auf der Freilichtbühne. Spielt beim Näherkommen und auf Klick; Kleider der Ehrendamen und Pagen, Teppich und Heidebogen sind frei erfunden |
+| `stadt/js/sagen.js` | Sechs Sagen als versteckte Szenen. Sichtbar ist nur eine kleine Spur, gespielt wird erst beim Anklicken. Quellen stehen je Szene im Info-Feld; Figuren und genaue Plätze sind erfunden |
 | `stadt/js/heide.js` | Heidebüsche rund um die Kamera, Heidschnucken |
 | `stadt/js/namen.js`, `ebenen.js`, `info.js`, `geo.js` | Beschriftung, Kartenebenen, Info-Feld, Koordinaten |
 | `js/search.js`, `tour.js`, `editor.js`, `config.js`, `sun.js` | gemeinsam mit der bisherigen Karte genutzt |

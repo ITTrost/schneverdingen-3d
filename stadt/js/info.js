@@ -70,7 +70,7 @@ export function initInfo({ feld, inhalt, zu, gebaeude, daten, fliege, beiOeffnen
   function ereignis(e, nochmal) {
     nr++; gebaeude.select(null); beiOeffnen?.();
     inhalt.innerHTML = `<p class="eyebrow">Entdeckt</p><h2 class="title">${escapeHtml(e.titel)}</h2><p>${escapeHtml(e.text)}</p><button type="button" class="btn btn-primary">Noch einmal ansehen</button>
-      <p class="hint">Figuren, Kulisse und Festschmuck sind frei erfunden. Mehr dazu: <a href="${escapeHtml(e.quelle)}" target="_blank" rel="noopener">${escapeHtml(e.quellname)}</a></p>`;
+      <p class="hint">${escapeHtml(e.hinweis || 'Figuren, Kulisse und Festschmuck sind frei erfunden.')} Mehr dazu: <a href="${escapeHtml(e.quelle)}" target="_blank" rel="noopener">${escapeHtml(e.quellname)}</a></p>`;
     inhalt.querySelector('button').addEventListener('click', nochmal); feld.hidden = false; feld.scrollTop = 0;
     rand = true; beiRand?.(feld.offsetHeight);                      // auf dem Handy die Szene über das Feld schieben
   }
