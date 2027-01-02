@@ -1,6 +1,6 @@
 // Menschen als zierliche Puppen: etwas größerer Kopf (knapp fünf Kopfhöhen), schlanker Körper, freundliche Gesichter. Blick nach +z, Füße auf y = 0, Maße in Metern.
 // mensch(M, stoff) baut eine Figur aus einer Beschreibung M (siehe FIGUREN) und liefert eine Gruppe mit den Teilen
-// 'koerper', 'kopf', 'armL' und 'armR'. Kopf und Arme drehen sich um Hals und Schulter, damit sich die Figur bewegen lässt.
+// 'koerper', 'kopf', 'armL', 'armR' und, falls vorhanden, 'umhang'. Kopf und Arme drehen sich um Hals und Schulter, damit sich die Figur bewegen lässt.
 import * as THREE from 'three';
 
 const T = Math.PI * 2;
@@ -144,15 +144,19 @@ function koerper(M) {
     for (const y of [1.0, 0.94, 0.88]) t.ball([0.024, y, 0.088], [0.007, 0.007, 0.005], '#e2b64a', { fein: 8 });
     for (const s of [-1, 1]) t.ball([s * 0.034, 1.205, 0.078], [0.036, 0.021, 0.014], M.schleife || '#8a3f93', { dreh: [0, 0, s * 0.35], fein: 12 }); t.ball([0, 1.205, 0.084], [0.012, 0.014, 0.012], M.schleife || '#8a3f93', { fein: 10 });
   }
-  if (M.umhang) {
-    // Umhang: an den Schultern hinter den Armen, zum Saum hin weiter nach vorn
-    const u = M.umhang, a = 1.05, offen = (q) => 0.7 + 0.3 * Math.min(1, Math.max(0, (q - 0.25) / 0.7)) ** 1.2, falten = (w, q) => (0.01 + 0.018 * q) * Math.cos(w * 11) * q, nach = (q) => -0.018 - 0.1 * q * q, form = [[1.232, 0.08], [1.21, 0.135], [1.12, 0.158], [0.85, 0.205], [0.5, 0.295], [0.15, 0.4], [0.018, 0.45]];
-    t.stoff(form, u.farbe, { w0: a, w1: T - a, falten, nach, offen, tief: 0.95, n: 96, m: 38 });
-    for (const w of [a, T - a]) t.stoff(form, u.rand || u.farbe, { w0: w - 0.045, w1: w + 0.045, falten: (v, q) => falten(w, q) + 0.005, nach, offen, tief: 0.95, n: 4, m: 38 });
-    t.stoff([[0.05, 0.437], [0.016, 0.456]], u.rand || u.farbe, { w0: a, w1: T - a, falten: (w) => falten(w, 0.97) + 0.005, nach: () => -0.112, tief: 0.95, n: 96, m: 2 });
-    t.stoff([[1.245, 0.06], [1.252, 0.085], [1.228, 0.12], [1.195, 0.14]], u.kragen || u.rand || u.farbe, { w0: 0.85, w1: T - 0.85, tief: 0.85, nach: () => -0.01, m: 8 });
-    const s = u.spange || '#e2b64a'; t.schlauch([[-0.088, 1.212, 0.062], [0, 1.178, 0.1], [0.088, 1.212, 0.062]], 0.0045, s, { n: 14, ecken: 6 }); for (const q of [-1, 1]) t.ball([q * 0.09, 1.213, 0.062], [0.015, 0.015, 0.01], s);
-  }
+  return t;
+}
+
+/** Umhang als eigenes Teil, damit er die Trägerin wechseln kann. */
+function umhang(M) {
+  const t = new Teil();
+  // Umhang: an den Schultern hinter den Armen, zum Saum hin weiter nach vorn
+  const u = M.umhang, a = 1.05, offen = (q) => 0.7 + 0.3 * Math.min(1, Math.max(0, (q - 0.25) / 0.7)) ** 1.2, falten = (w, q) => (0.01 + 0.018 * q) * Math.cos(w * 11) * q, nach = (q) => -0.018 - 0.1 * q * q, form = [[1.232, 0.08], [1.21, 0.135], [1.12, 0.158], [0.85, 0.205], [0.5, 0.295], [0.15, 0.4], [0.018, 0.45]];
+  t.stoff(form, u.farbe, { w0: a, w1: T - a, falten, nach, offen, tief: 0.95, n: 96, m: 38 });
+  for (const w of [a, T - a]) t.stoff(form, u.rand || u.farbe, { w0: w - 0.045, w1: w + 0.045, falten: (v, q) => falten(w, q) + 0.005, nach, offen, tief: 0.95, n: 4, m: 38 });
+  t.stoff([[0.05, 0.437], [0.016, 0.456]], u.rand || u.farbe, { w0: a, w1: T - a, falten: (w) => falten(w, 0.97) + 0.005, nach: () => -0.112, tief: 0.95, n: 96, m: 2 });
+  t.stoff([[1.245, 0.06], [1.252, 0.085], [1.228, 0.12], [1.195, 0.14]], u.kragen || u.rand || u.farbe, { w0: 0.85, w1: T - 0.85, tief: 0.85, nach: () => -0.01, m: 8 });
+  const s = u.spange || '#e2b64a'; t.schlauch([[-0.088, 1.212, 0.062], [0, 1.178, 0.1], [0.088, 1.212, 0.062]], 0.0045, s, { n: 14, ecken: 6 }); for (const q of [-1, 1]) t.ball([q * 0.09, 1.213, 0.062], [0.015, 0.015, 0.01], s);
   return t;
 }
 
@@ -206,6 +210,7 @@ export function mensch(M, stoff = puppenStoff(), fein = 1) {
   FEIN = fein; const g = new THREE.Group(), h = HALTUNGEN[M.haltung || 'steht'], teile = { koerper: koerper(M).netz(stoff), kopf: kopf(M).netz(stoff, [0, HALS, 0.01]) };
   const l = arm(M, h.L, 1), r = arm(M, h.R, -1); if (M.haelt === 'strauss') strauss(r, h.R[2]); if (M.haelt === 'kissen') kissen(r, h.R[2]);
   teile.armL = l.netz(stoff, SCHULTER); teile.armR = r.netz(stoff, [-SCHULTER[0], SCHULTER[1], SCHULTER[2]]);
+  if (M.umhang) teile.umhang = umhang(M).netz(stoff);
   for (const [name, m] of Object.entries(teile)) { m.name = name; g.add(m); }
   FEIN = 1; if (M.kopfgroesse) teile.kopf.scale.setScalar(M.kopfgroesse); g.scale.setScalar(M.groesse || 1); g.userData.teile = teile; return g;
 }

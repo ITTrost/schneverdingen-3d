@@ -209,7 +209,7 @@ function initKlick(gebaeude, info, bearbeiten, ereignisse) {
   el.addEventListener('pointerup', async (e) => {
     if (!start || fahrt?.an || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 7 || e.timeStamp - start[2] > 600) return;
     const ev = !bearbeiten && ereignisse.bei(e.clientX, e.clientY);
-    if (ev) { nr++; info.ereignis(ev.e, () => ereignisse.spiele(ev)); fliege({ x: ev.e.x, z: ev.e.z, d: innerWidth < innerHeight ? 13 : 9, blick: -ev.e.r, neigung: 9 }, { dauer: 1400, fertig: () => ereignisse.spiele(ev) }); return; }
+    if (ev) { nr++; info.ereignis(ev.e, () => ereignisse.spiele(ev)); fliege({ x: ev.e.x, z: ev.e.z, d: innerWidth < innerHeight ? 15 : 11, blick: -ev.e.r, neigung: 9 }, { dauer: 1400, fertig: () => ereignisse.spiele(ev) }); return; }
     const my = ++nr, o = !bearbeiten && namen.bei(e.clientX, e.clientY);
     if (o) { info.zeige(o[3], o[4], o[0]); return; }
     const f = await gebaeude.finde(e.clientX, e.clientY); if (my !== nr) return;
@@ -288,7 +288,7 @@ try {
   ebenen = new Ebenen({ scene, welt, stoffe: S, namen, daten, url, neuZeichnen });
   ebenen.panel($('layer-list'), $('hiking-status'));
   initZeit();
-  ereignisse = new Ereignisse({ scene, welt, kamera, leinwand: renderer.domElement, ruhig: reducedMotion, beiNeu: neuZeichnen });
+  ereignisse = new Ereignisse({ scene, welt, kamera, leinwand: renderer.domElement, ruhig: reducedMotion, beiNeu: neuZeichnen, anteil: handy ? 0.45 : 0.7 });
   initKlick(gebaeude, info, bearbeiten, ereignisse);
   const karte = kartenErsatz();
 
