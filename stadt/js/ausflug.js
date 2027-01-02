@@ -143,6 +143,20 @@ const DINGE = {
 /** Dinge entlang einer Linie. */
 const LINIEN = {
   zaun(S, L, y, d) { const c = holz(d.farbe || '#6b5a49'); for (let i = 1; i < L.length; i++) { const [a, e] = [L[i - 1], L[i]], l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = Math.max(1, Math.round(l / 2.2)), q = (k) => { const x = a[0] + (e[0] - a[0]) * k / n, z = a[1] + (e[1] - a[1]) * k / n; return [x, y(x, z), z]; }; for (let k = 0; k <= n; k++) { const p = q(k); new Bau(S, ...p).kasten(-0.07, 0.07, -0.4, 1.15, -0.07, 0.07, c); if (k) { const v = q(k - 1), b = new Bau(S, 0, 0, 0); b.e = [1, 0]; b.n = [0, 1]; for (const h of [0.45, 0.95]) b.stab([v[0], v[1] + h, v[2]], [p[0], p[1] + h, p[2]], 0.1, c); } } } },
+  /** Zuschauerbänke am Hang: 'linie' ist die vorderste Reihe, dahinter folgen 'reihen' Bänke im Abstand 'abstand' (rechts der Linie, negativ = links); 'gang' = [von, bis] bleibt als Gang frei. */
+  bankreihen(S, L, y, d) {
+    const [a, e] = L, l = Math.hypot(e[0] - a[0], e[1] - a[1]), u = [(e[0] - a[0]) / l, (e[1] - a[1]) / l], v = [-u[1], u[0]], sitz = holz(d.farbe || '#a58c6c'), b = new Bau(S, 0, 0, 0); b.e = [1, 0]; b.n = [0, 1];
+    for (let r = 0; r < d.reihen; r++) for (const [s0, s1] of [[0, d.gang[0]], [d.gang[1], l]]) {
+      const n = Math.max(1, Math.round((s1 - s0) / 2.2)), q = (k) => { const s = s0 + 0.1 + (s1 - s0 - 0.2) * k / n, x = a[0] + u[0] * s + v[0] * r * d.abstand, z = a[1] + u[1] * s + v[1] * r * d.abstand; return [x, y(x, z), z]; };
+      for (let k = 0; k <= n; k++) { const p = q(k); b.stab([p[0], p[1] - 0.4, p[2]], [p[0], p[1] + 0.4, p[2]], 0.13, BRAUN); if (k) { const o = q(k - 1); for (const w of [-0.1, 0.1]) b.stab([o[0] + v[0] * w, o[1] + 0.42, o[2] + v[1] * w], [p[0] + v[0] * w, p[1] + 0.42, p[2] + v[1] * w], 0.17, sitz); } }
+    }
+  },
+  /** Waagerechter Steinrand auf fester Höhe (d.y0), von der Linie aus 'breite' Meter nach innen. */
+  buehnenrand(S, L, y, d) {
+    const c = glatt(d.farbe || '#cfc6b8'), b = new Bau(S, 0, 0, 0), o = d.y0; b.e = [1, 0]; b.n = [0, 1];
+    const N = L.map((p, i) => { const [a, e] = [L[Math.max(0, i - 1)], L[Math.min(L.length - 1, i + 1)]], l = Math.hypot(e[0] - a[0], e[1] - a[1]); return [p[0] + (e[1] - a[1]) / l * d.breite, p[1] - (e[0] - a[0]) / l * d.breite]; });
+    for (let i = 1; i < L.length; i++) { const [a, e, ia, ie] = [L[i - 1], L[i], N[i - 1], N[i]]; b.feld([[a[0], o, a[1]], [e[0], o, e[1]], [ie[0], o, ie[1]], [ia[0], o, ia[1]]], c); b.feld([[a[0], o - 1.6, a[1]], [e[0], o - 1.6, e[1]], [e[0], o, e[1]], [a[0], o, a[1]]], c); }
+  },
   steinwall(S, L, y, d) { let i = 0; const r = zufall(21); for (let k = 1; k < L.length; k++) { const [a, e] = [L[k - 1], L[k]], l = Math.hypot(e[0] - a[0], e[1] - a[1]); for (let s = 0; s < l; s += 0.62) for (const h of [0, 0.38]) { const x = a[0] + (e[0] - a[0]) * s / l + (r() - 0.5) * 0.2, z = a[1] + (e[1] - a[1]) * s / l + (r() - 0.5) * 0.2; new Bau(S, x, y(x, z) + h, z, r() * 360).stein(0, 0, 0.8, 0.5, 0.65, glatt(['#8f897d', '#7d766b', '#a19a8d'][i % 3]), i++); } } },
 };
 

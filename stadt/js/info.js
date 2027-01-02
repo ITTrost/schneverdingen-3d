@@ -4,9 +4,10 @@ import { grad, ort } from './geo.js';
 
 const RATHAUS = ort(9.7870262, 53.1198956), BAHNHOF = ort(9.7986264, 53.1105547);
 
-export function initInfo({ feld, inhalt, zu, gebaeude, daten, fliege, beiOeffnen }) {
-  let nr = 0;
-  const close = () => { nr++; if (!feld.hidden) { feld.hidden = true; gebaeude.select(null); } };
+export function initInfo({ feld, inhalt, zu, gebaeude, daten, fliege, beiOeffnen, beiRand }) {
+  let nr = 0, rand = false;
+  const ohneRand = () => { if (rand) { rand = false; beiRand?.(0); } };
+  const close = () => { nr++; ohneRand(); if (!feld.hidden) { feld.hidden = true; gebaeude.select(null); } };
   zu.addEventListener('click', close);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !feld.hidden) close(); });
 
@@ -36,7 +37,7 @@ export function initInfo({ feld, inhalt, zu, gebaeude, daten, fliege, beiOeffnen
   /** Feld öffnen; f = Gebäude-Fund aus gebaeude.js oder null, titel = Name aus Suche oder Beschriftung. */
   async function show({ x, z, f, titel }) {
     const my = ++nr, r = f?.record, m = r && gebaeude.landmark(r.id);
-    gebaeude.select(f || null); beiOeffnen?.();
+    ohneRand(); gebaeude.select(f || null); beiOeffnen?.();
     const name = titel || m?.name || r?.a || r?.f || 'Ort';
     inhalt.innerHTML = `<p class="eyebrow">${escapeHtml(r?.f || 'Ort')}</p><h2 class="title">${escapeHtml(name)}</h2>
       <p class="addr">${r?.a && r.a !== name ? escapeHtml(r.a) : ''}</p>
@@ -65,5 +66,13 @@ export function initInfo({ feld, inhalt, zu, gebaeude, daten, fliege, beiOeffnen
       if (my !== nr) return;
     }
   }
-  return { show, zeige, close };
+  /** Entdecktes Ereignis (ereignisse.js) mit Knopf zum Wiederholen. */
+  function ereignis(e, nochmal) {
+    nr++; gebaeude.select(null); beiOeffnen?.();
+    inhalt.innerHTML = `<p class="eyebrow">Entdeckt</p><h2 class="title">${escapeHtml(e.titel)}</h2><p>${escapeHtml(e.text)}</p><button type="button" class="btn btn-primary">Noch einmal ansehen</button>
+      <p class="hint">Figuren, Kulisse und Festschmuck sind frei erfunden. Mehr dazu: <a href="${escapeHtml(e.quelle)}" target="_blank" rel="noopener">${escapeHtml(e.quellname)}</a></p>`;
+    inhalt.querySelector('button').addEventListener('click', nochmal); feld.hidden = false; feld.scrollTop = 0;
+    rand = true; beiRand?.(feld.offsetHeight);                      // auf dem Handy die Szene über das Feld schieben
+  }
+  return { show, zeige, ereignis, close };
 }
