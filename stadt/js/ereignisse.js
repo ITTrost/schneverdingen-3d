@@ -1,9 +1,10 @@
 // Kleine Ereignisse zum Entdecken (Easter Eggs): Figuren an bestimmten Orten, die eine kurze Szene spielen, wenn man nahe kommt oder sie anklickt.
 // Jedes Ereignis steht in EREIGNISSE: Ort in Szenenkoordinaten, Text für das Info-Feld und 'baue', das die Figuren aufstellt
-// (drittes Argument: 'boden(x, z)' = Gelände über dem Nullpunkt der Szene, 'anteil' = wie voll Zuschauerplätze sind)
+// (drittes Argument: 'boden(x, z)' = Gelände über dem Nullpunkt der Szene, 'hier(x, z)' = dasselbe für Stellen in der gedrehten Szene, 'anteil' = wie voll Zuschauerplätze sind)
 // und eine Funktion (t in Sekunden) zurückgibt, die sie für diesen Zeitpunkt hinstellt.
 import * as THREE from 'three';
 import { mensch, kopfschmuck, puppenStoff, FIGUREN } from './menschen.js';
+import { SAGEN } from './sagen.js';
 
 const FEIN = 0.5, SICHTBAR = 260, SPIELT = 48;                     // Meter: ab hier Figuren zeigen, ab hier von selbst losspielen
 const stufe = (t, a, b) => { const q = Math.min(1, Math.max(0, (t - a) / (b - a))); return q * q * (3 - 2 * q); };
@@ -124,7 +125,7 @@ const EREIGNISSE = [{
 
 /** Schaut bei jedem Bild, ob ein Ereignis in der Nähe ist. */
 export class Ereignisse {
-  constructor({ scene, welt, kamera, leinwand, ruhig, beiNeu, anteil = 0.7 }) { Object.assign(this, { scene, welt, kamera, leinwand, ruhig, beiNeu, anteil, liste: EREIGNISSE.map((e) => ({ e, t: 0, spielt: false, gesehen: false })), strahl: new THREE.Raycaster() }); }
+  constructor({ scene, welt, kamera, leinwand, ruhig, beiNeu, himmel, anteil = 0.7 }) { Object.assign(this, { scene, welt, kamera, leinwand, ruhig, beiNeu, himmel, anteil, liste: [...EREIGNISSE, ...SAGEN].map((e) => ({ e, t: 0, spielt: false, gesehen: false })), strahl: new THREE.Raycaster() }); }
 
   stelleAuf(q) {
     const { e } = q, o = [...this.welt.kacheln.values()].find((k) => k.gruppe && Math.abs(e.x - k.t.x) <= 500 && Math.abs(e.z - k.t.z) <= 500); if (!o) return;
@@ -132,19 +133,20 @@ export class Ereignisse {
     this.scene.updateMatrixWorld(); this.strahl.set(new THREE.Vector3(e.x, h + 40, e.z), new THREE.Vector3(0, -1, 0));
     const t = o.haus && this.strahl.intersectObject(o.haus)[0];                                   // steht auf der Bühne, wenn dort eine ist
     g.position.set(e.x, Math.max(h, t ? t.point.y : h), e.z); g.rotation.y = e.r * Math.PI / 180;
-    q.stelle = e.baue(g, this.stoff ||= puppenStoff(), { boden: (x, z) => this.welt.hoehe(x, z) - g.position.y, anteil: this.anteil }); g.traverse((m) => { m.userData.noAO = true; });
+    const cos = Math.cos(g.rotation.y), sin = Math.sin(g.rotation.y), boden = (x, z) => this.welt.hoehe(x, z) - g.position.y, hier = (x, z) => boden(e.x + x * cos + z * sin, e.z - x * sin + z * cos);
+    q.stelle = e.baue(g, this.stoff ||= puppenStoff(), { boden, hier, anteil: this.anteil }); g.traverse((m) => { m.userData.noAO = true; });
     const [a, b, c] = e.umkreis; q.kasten = new THREE.Box3(new THREE.Vector3(-a, 0, -c), new THREE.Vector3(a, b, c));
-    if (this.ruhig) { q.t = e.dauer; q.gesehen = true; } q.stelle(q.t); this.scene.add(g); this.beiNeu();
+    if (this.ruhig && !e.still) { q.t = e.dauer; q.gesehen = true; } q.stelle(q.t); this.scene.add(g); this.beiNeu();
   }
 
   /** true, solange sich etwas bewegt und neu gezeichnet werden muss. */
   schritt(jetzt) {
     const p = this.kamera.position; let lebt = false; const dt = Math.min(0.1, (jetzt - (this.zuletzt || jetzt)) / 1000); this.zuletzt = jetzt;
     for (const q of this.liste) {
-      const d = Math.hypot(p.x - q.e.x, p.z - q.e.z, p.y - (q.g ? q.g.position.y : this.welt.hoehe(q.e.x, q.e.z))), da = d < SICHTBAR && this.welt.sicht.haus;
+      const d = Math.hypot(p.x - q.e.x, p.z - q.e.z, p.y - (q.g ? q.g.position.y : this.welt.hoehe(q.e.x, q.e.z))), da = d < (q.e.sichtbar || SICHTBAR) && this.welt.sicht.haus && !(q.e.nachts && this.himmel.nacht < 0.5);
       if (da && !q.g) this.stelleAuf(q); if (!q.g) continue;
       if (q.g.visible !== da) { q.g.visible = da; this.beiNeu(); }
-      if (da && !q.gesehen && d < SPIELT && !this.welt.laden) this.spiele(q);
+      if (da && !q.gesehen && !q.e.still && d < SPIELT && !this.welt.laden) this.spiele(q);
       if (!q.spielt || !da) continue;
       q.t = Math.min(q.e.dauer, q.t + dt); q.stelle(q.t); lebt = true; if (q.t >= q.e.dauer) { q.spielt = false; this.beiNeu(); }
     }
@@ -154,7 +156,7 @@ export class Ereignisse {
   /** Liegt die Stelle an einem Ereignis? */
   an(x, z) { return this.liste.some((q) => q.g?.visible && Math.hypot(x - q.e.x, z - q.e.z) < 12); }
 
-  spiele(q) { q.gesehen = true; if (this.ruhig) return; q.t = 0; q.spielt = true; }
+  spiele(q) { q.gesehen = true; if (this.ruhig) { if (q.e.still) { q.t = q.e.bild; q.stelle(q.t); this.beiNeu(); } return; } q.t = 0; q.spielt = true; }
 
   /** Ereignis unter dem Mauszeiger oder Finger. */
   bei(x, y) {
